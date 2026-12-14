@@ -1,75 +1,64 @@
 ---
 name: kooyahq-cli
-description: Use the local KooyaHQ CLI and MCP tools safely for projects, boards, tickets, timers, users, analytics, and notifications.
+description: Track authorized project work on an existing KooyaHQ board and attribute work to an already-running matching timer. Other CLI domains are reference capabilities only; never automate KooyaHQ chat.
 ---
 
-# KooyaHQ CLI
+# KooyaHQ work tracking
 
-Use this skill when the user asks to inspect or change KooyaHQ through `kooyahq` or the three local MCP tools.
+Use this skill when the user asks an agent to track work in KooyaHQ through `kooyahq` or the local MCP tools. Track only the requested task. Do not create, rename, reorder, or delete boards or columns. Never automate KooyaHQ chat: do not read, send, or modify chat messages, and do not use chat as a task-tracking fallback. The CLI exposes other areas such as projects, users, analytics, notifications, and posts; this skill does not authorize automating them.
 
-## Company-internal project gate
+## Required project and board gates
 
-This is a mandatory gate for every KooyaHQ mutation associated with work. Before any KooyaHQ mutation, run `kooyahq projects list --all --output json` and map the work to one exact returned project display name. Do not infer a project from a repository path, board name, ticket title, or a similar-looking name.
+Before ticket work:
 
-If no exact project display name matches the work, do not create, update, move, comment on, or time-track anything. State that the project is not in the live KooyaHQ catalog and ask an authorized owner to add or select it. Do not create a project merely to bypass this gate; create one only when an authorized user explicitly requests that project creation, then list projects again and use the returned display name.
+1. Call `kooyahq_discover` for the commands you need. Read the live project catalog with `kooyahq projects list --all --output json` and identify the exact project display name from the current work context. Do not infer a project from a repository path, ticket title, board name, or similar-looking text.
+2. List every visible board with `kooyahq boards list --all --output json`. Select a board only when its name exactly equals the exact project display name or the exact current task title. Do not use search similarity, prefixes, aliases, or a board that merely looks related. If no exact board exists, make no ticket changes. Do not create a board. Timer attribution is evaluated separately below.
+3. If more than one board exactly matches those names, or the returned board metadata identifies a different project, stop and report the ambiguity. Keep the selected board's exact ID or key and read its columns with `kooyahq boards columns list --board-id <exact-board-id> --output json` before choosing a status.
 
-## Start with discovery
+If no exact project display name matches the current work, make no ticket or timer changes. Do not create a project to bypass this gate. If the CLI cannot establish a required project, board, ticket, column, or timer identity, stop without guessing. A board ambiguity blocks ticket changes; it does not change the separate timer checks below.
 
-Call `kooyahq_discover` before relying on a remembered command contract. Use a narrow scope such as `boards`, `tickets move`, or `time timers start`. The equivalent offline CLI contract is:
+## Ticket deduplication and lifecycle
 
-```sh
-kooyahq --skill boards --output json
-kooyahq --skill tickets move --output json
-```
+Read the selected board's tickets across all pages. Search both active and archived tickets (`--archived false` and `--archived true`) before creating anything. A duplicate is an exact title match on the exact selected board for the same work item. If exactly one ticket matches, update that ticket as needed; do not create another. If multiple tickets match, stop and report their IDs or keys. If a matching ticket is archived, do not create a replacement; unarchive it only when the current request clearly resumes that task. Hard-deleted tickets are not visible in ordinary lists, so if the user says a matching task was deleted or asks you to reconcile deleted history, stop and report that the CLI cannot verify that history.
 
-Use the exact command name and argument keys returned by discovery. Prefer exact selectors such as `board-id`, `board-key`, `ticket-id`, and `ticket-key`; never guess an ID or silently substitute a fuzzy name.
+Use these exact nine columns in this order, matching each existing column name and then using its exact column ID:
 
-## Reads and mutations
+1. `Draft` — work is being defined.
+2. `Backlog` — work is accepted but not yet ready to start.
+3. `Ready` — scope and acceptance are clear, and work can start.
+4. `In Progress` — an agent or person is actively doing the work.
+5. `On Hold` — work is waiting on a dependency or response.
+6. `Blocked` — a concrete blocker prevents progress.
+7. `Testing` — implementation is complete and verification is underway.
+8. `Ready for Review` — work and verification are complete and the agent is handing it off. This is the final state for an agent handoff and the second-to-last column.
+9. `Done` — use only after the user or an authorized owner accepts the handoff. This is the last column.
 
-Use `kooyahq_call` with the exact discovered command. Reads do not need confirmation. Every MCP mutation must provide a top-level `project` field equal to an exact live project display name returned by `kooyahq projects list --all --output json`. MCP `projects create` is rejected; an authorized owner must create the project through an approved non-MCP workflow before it can be used here. For every allowed mutation:
+Set the ticket directly to the column that reflects the work's current reality. Do not move it through intermediate columns or create artificial transitions. Do not mark an agent's work `Done` merely because implementation or tests finished. The agent's final ticket state is `Ready for Review`; move to `Done` only after acceptance. If the board lacks the exact needed column, do not substitute a nearby status or alter the board; report the missing column.
 
-1. Call it first with top-level `project`, `dryRun: true`, and `confirm: true`.
-2. Inspect the returned method, path, query, and body with the user when the change is consequential.
-3. Execute with the same top-level `project` and `confirm: true` only after the intended target is exact.
-4. Read the affected resource again and verify the result.
-5. Clean up temporary boards, tickets, timers, or test data created for verification.
+Cancellation is an archive action, not a board column. Only archive a ticket when the user explicitly cancels the task. Use the existing `tickets archive` action with the exact ticket selector and the normal dry-run/readback checks. Add a factual cancellation comment only when the user supplied a reason; quote or summarize only that reason, and never invent one.
 
-`confirm: true` is an MCP bridge safety gate. Backend authorization and resource membership still apply.
+Before creating or changing a ticket, compare the ticket's current fields and column ID with the intended values. Make no-op updates or moves only when a value actually needs to change. For each mutation, use `--dry-run` first with the CLI, or `dryRun: true` and `confirm: true` in `kooyahq_call`; verify the exact project, board, ticket, and column IDs in the preview, then execute the same request with `confirm: true`. Routine task tracking requested by the user does not need a second confirmation prompt. Read the ticket back after every create, update, unarchive, or move and confirm its board, fields, and exact column ID.
 
-## Live events
+Use exact selectors (`board-id` or `board-key`, `ticket-id` or `ticket-key`, and `column-id`) from live responses. Never send a column name where an ID is required. If you add a comment, list existing comments first and do not add the same exact comment twice. Keep comments factual: summarize new progress, verification, blockers, or the review handoff. On the final move to `Ready for Review`, add a concise review comment only if that information is not already present. After posting, list comments again and verify that the exact comment appears once. Do not post secrets or raw customer data.
 
-For live HQ signals (notifications, chat, tickets), MCP hosts must use `events cursor` then `events poll` via `kooyahq_call`. Do not call `events watch` over MCP; it is rejected. Run `kooyahq events watch` only as a separate CLI side process when a long-lived NDJSON stream is needed.
+## Running timer attribution
 
-## Boards and tickets
+Timer attribution is independent of ticket creation and status. Never start, stop, pause, resume, or change a timer's duration as part of task tracking.
 
-After the company-internal project gate passes, discover the board first, keep its exact ID or key, then discover the ticket command. For moves and reorders, use the semantic placement returned by discovery: `before`, `after`, `first`, or `last`. Read the ticket and destination board before moving, then read them again afterward. Do not edit MongoDB or another datastore directly; all changes must pass through the KooyaHQ CLI API.
+Read `kooyahq auth whoami --output json` and `kooyahq time timers list --status running --all --output json`. Add a task only when the timer response proves all of the following: the timer belongs to the authenticated user, its status is exactly `running`, and its project list contains the exact project display name selected above. Use the exact timer ID. If no timer matches, do not call any timer mutation. If multiple timers match, or ownership, status, or project cannot be verified, leave timers untouched and report why.
 
-## Feed posts and AI News
+If the matching running timer already shows the exact current task, do nothing. Otherwise, use only `time timers add-task` to add the task attribution. This records a task boundary while the timer continues; it must not restart the timer or reset its start time or accumulated elapsed time. Read the same timer back and verify its ID, owner, project, running status, and unchanged start time. Do not use any timer command when there is no verified match.
 
-`posts create` and `posts update` accept `--format markdown|text` for `--content`. Comments are plain text only. To mention someone in a post or comment, write `@[Name](userId)` with an exact ID from `kooyahq users list --output json`; never guess an ID.
+## MCP use and verification
 
-`ai-news list --filter custom` lists items posted through KooyaHQ. `ai-news create` takes `--title` and markdown `--content` (both required), plus optional `--url`, `--image-url`, and `--author`. It also posts the item to the Feed, so do not create a separate post for it. `ai-news delete --news-id custom-...` removes the item and its Feed post; do not edit or delete that post through `posts`.
+Call `kooyahq_discover` before relying on a command contract. Use `kooyahq_call` with the exact discovered command. Every MCP mutation must include the exact live project display name in the top-level `project` field, `confirm: true`, and an initial `dryRun: true`; inspect the preview, execute the same request, and read back the affected resource. Direct CLI mutations use the matching `--dry-run` preview followed by the same exact command without `--dry-run`.
 
-## Timers
+If a readback does not show the intended ticket, project, board, column, comment, or timer state, stop and report what differs. Do not retry a non-idempotent create or comment until you have read again and confirmed it did not succeed.
 
-List projects and active timers before starting or changing work:
+## Other KooyaHQ capabilities
 
-```sh
-kooyahq projects list --all --output json
-kooyahq time timers list --output json
-```
+The CLI and MCP also expose boards, projects, chats, tickets, time tracking, users, analytics, notifications, and other operations. Treat areas outside the ticket and timer procedures above as capability references only. Never call chat commands or send chat messages.
 
-Timer project arguments require an exact project display name from `projects list`, not a project ID. Preserve the spelling returned by the catalog. Supply an explicit timer ID when more than one timer is eligible; do not invent an end-shift command.
+## MCP startup
 
-## Codex MCP status
-
-KooyaHQ is a local stdio server and uses the credential profile saved by `kooyahq configure`. Codex may show `Auth: Unsupported`; that is expected because MCP-level OAuth is not used. It does not mean KooyaHQ API authentication is disabled.
-
-`Tools: none`, `No such file or directory`, or an incomplete startup warning is a real startup/configuration failure. Run:
-
-```sh
-kooyahq mcp doctor --client codex
-kooyahq mcp install --client codex
-```
-
-Then restart Codex and open a new thread. Use `--online` with doctor only when an authenticated `whoami` network check is wanted.
+The local stdio MCP server uses the credential profile saved by `kooyahq configure`. Codex may show `Auth: Unsupported`; that is expected because MCP-level OAuth is not used. `Tools: none`, `No such file or directory`, or an incomplete startup warning is a real startup failure. Run the matching `kooyahq mcp doctor --client <client>` and `kooyahq mcp install --client <client>`, then restart the client and open a new session.

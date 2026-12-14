@@ -14,6 +14,51 @@ export async function installSkill(packageRoot, skillRoot, options = {}) {
         await release();
     }
 }
+export async function installedSkillCheck(packageRoot, skillRoot, version, clientName) {
+    try {
+        const packageSkill = join(packageRoot, 'skills', 'kooyahq-cli');
+        const installedSkill = join(skillRoot, 'kooyahq-cli');
+        const [packageVersion, packageDocument, installedVersion, installedDocument] = await Promise.all([
+            readFile(join(packageSkill, 'VERSION'), 'utf8'),
+            readFile(join(packageSkill, 'SKILL.md'), 'utf8'),
+            readFile(join(installedSkill, 'VERSION'), 'utf8'),
+            readFile(join(installedSkill, 'SKILL.md'), 'utf8'),
+        ]);
+        if (packageVersion.trim() !== version) {
+            return {
+                name: `${clientName} skill`,
+                ok: false,
+                message: 'The packaged KooyaHQ CLI skill version does not match the installed CLI.',
+            };
+        }
+        if (installedVersion.trim() !== version) {
+            return {
+                name: `${clientName} skill`,
+                ok: false,
+                message: 'Installed KooyaHQ CLI skill version is stale.',
+            };
+        }
+        if (installedDocument !== packageDocument) {
+            return {
+                name: `${clientName} skill`,
+                ok: false,
+                message: 'Installed KooyaHQ CLI skill contents do not match this package.',
+            };
+        }
+        return {
+            name: `${clientName} skill`,
+            ok: true,
+            message: `KooyaHQ CLI skill ${version} is installed and matches this package.`,
+        };
+    }
+    catch {
+        return {
+            name: `${clientName} skill`,
+            ok: false,
+            message: 'KooyaHQ CLI skill is missing or incomplete.',
+        };
+    }
+}
 async function publishSkill(packageRoot, skillRoot, options) {
     const source = join(packageRoot, 'skills', 'kooyahq-cli');
     const target = join(skillRoot, 'kooyahq-cli');

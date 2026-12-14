@@ -2,12 +2,14 @@
 
 Install and configure the KooyaHQ CLI first. The local MCP server is a stdio process, so it runs on the same computer as the AI client and uses that computer's KooyaHQ profile. It never exposes the profile to a browser or hosted agent.
 
+For a coworker setup request, use the [legacy KooyaHQ install prompt](legacy-kooyahq-install-prompt.md) after `v0.3.2` is released. It installs the legacy client only; the new CLI remains in development.
+
 ## Shared preparation
 
 On Linux, macOS, or Windows, install Node.js 18 or newer, Git, and the private CLI package. Then configure and verify the local profile:
 
 ```sh
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.1
+npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.2
 kooyahq configure
 kooyahq auth whoami --output json
 ```
@@ -47,7 +49,7 @@ kooyahq mcp install --client claude
 claude mcp get kooyahq
 ```
 
-See [the Claude Code tutorial](claude.md). Claude's lookup is text-only, so its KooyaHQ doctor deliberately fails closed instead of claiming an exact descriptor check. Claude.ai web connectors require a remote MCP gateway; they cannot start this local process.
+The installer installs the same packaged skill at `~/.claude/skills/kooyahq-cli`. See [the Claude Code tutorial](claude.md). Claude's lookup is text-only, so its KooyaHQ doctor deliberately fails closed on the exact registration descriptor while still checking the skill. Claude.ai web connectors require a remote MCP gateway; they cannot start this local process.
 
 ## Gemini CLI
 

@@ -13,7 +13,7 @@ git ls-remote https://github.com/KooyaPH/kooyahq_mcp_cli.git
 ## Linux
 
 ```sh
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.1
+npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.2
 hash -r
 kooyahq --version
 kooyahq-mcp --version
@@ -24,7 +24,7 @@ kooyahq-mcp --version
 Install Node.js 18 or newer from nodejs.org or your approved package manager, then run:
 
 ```sh
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.1
+npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.2
 hash -r
 kooyahq --version
 kooyahq-mcp --version
@@ -36,7 +36,7 @@ Install Node.js 18 or newer and Git for Windows. In PowerShell, run:
 
 ```powershell
 git ls-remote https://github.com/KooyaPH/kooyahq_mcp_cli.git
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.1
+npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.2
 kooyahq --version
 kooyahq-mcp --version
 ```
@@ -45,13 +45,13 @@ The package installs committed `dist/` JavaScript, so the target machine does no
 
 ## Update
 
-From 0.3.0 onward, run `kooyahq update --check` to look for a newer GitHub release and `kooyahq update` (or `kooyahq update --yes`) to install it; it runs the sequence below with the latest tag and refreshes an installed Codex `kooyahq-cli` skill. Version 0.2.0 users must reinstall once manually.
+From 0.3.0 onward, run `kooyahq update --check` to look for a newer GitHub release and `kooyahq update` (or `kooyahq update --yes`) to install it; it runs the sequence below with the latest tag and refreshes installed Codex and Claude Code `kooyahq-cli` skills. Version 0.2.0 users must reinstall once manually.
 
 For a manual Git-based global upgrade, remove the current package before installing the new revision. This avoids npm's unreliable in-place replacement of a Git dependency:
 
 ```sh
 npm uninstall -g kooyahq-cli
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.1
+npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.2
 hash -r
 kooyahq --version
 ```
@@ -79,9 +79,21 @@ kooyahq mcp doctor --client codex
 kooyahq mcp doctor --client codex --online
 ```
 
-The installer registers only the `kooyahq` MCP entry, using absolute Node.js and server-script paths. It publishes the self-contained `SKILL.md` with an atomic file rename under a scoped install lock, publishes `VERSION` last as the completion marker, and removes obsolete files only inside its own `kooyahq-cli` skill directory. It does not alter `kooyahq-workflow` or other skills. Re-running it is safe. When `CODEX_HOME` is set it must be absolute and is used by both registration and skill checks; otherwise the root is `~/.codex`. Restart Codex and open a new thread after installation.
+The installer registers only the `kooyahq` MCP entry, using absolute Node.js and server-script paths. It installs the self-contained packaged `SKILL.md` and `VERSION` under `~/.codex/skills/kooyahq-cli`, with an atomic file rename under a scoped install lock. It removes obsolete files only inside its own `kooyahq-cli` skill directory and preserves `kooyahq-workflow` and other skills. Re-running it is safe. When `CODEX_HOME` is set it must be absolute and is used by both registration and skill checks; otherwise the root is `~/.codex`. Restart Codex and open a new thread after installation.
 
-The offline doctor checks local files, Codex registration, the MCP handshake, the exact tool list, and skill version. `--online` additionally runs an authenticated profile check without printing credentials.
+The offline doctor checks local files, Codex registration, the MCP handshake, the exact tool list, and that the installed skill version and contents match the package. `--online` additionally runs an authenticated profile check without printing credentials.
+
+## Install the Claude Code integration
+
+After configuration succeeds, run:
+
+```sh
+kooyahq mcp install --client claude
+claude mcp get kooyahq
+kooyahq mcp doctor --client claude
+```
+
+The installer registers the same local stdio server and installs the same packaged skill at `~/.claude/skills/kooyahq-cli`. Its doctor verifies the skill version and contents. Claude Code's text-only `mcp get` output cannot prove the exact persisted registration, so the registration check remains unverifiable; in a fresh Claude Code session run `/mcp` to confirm the three tools. This applies to Claude Code running locally, not Claude.ai.
 
 ## Install Cursor desktop and Cursor Agent
 
