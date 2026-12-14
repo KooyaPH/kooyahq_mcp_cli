@@ -94,6 +94,15 @@ test('package includes focused MCP manuals and the shared Codex and Claude Code 
   assert.match(coworkerPrompt, /Ready for Review/);
   assert.match(coworkerPrompt, /Draft, Backlog, Ready, In Progress, On Hold, Blocked, Testing, Ready for Review, and Done/);
   assert.match(coworkerPrompt, /archive its ticket; add a factual comment only if I supplied a reason/i);
+  assert.match(coworkerPrompt, /npm install -g --install-links=true --ignore-scripts .*#v0\.3\.2/);
+  assert.doesNotMatch(coworkerPrompt, /npm uninstall -g kooyahq-cli/);
+  assert.match(coworkerPrompt, /~\/\.codex\/AGENTS\.md/);
+  assert.match(coworkerPrompt, /~\/\.claude\/CLAUDE\.md/);
+  assert.match(coworkerPrompt, /preserving existing content/i);
+  assert.match(coworkerPrompt, /do not edit every repository/i);
+  assert.match(coworkerPrompt, /all projects and repositories/i);
+  assert.match(coworkerPrompt, /boards, tickets, time tracking, chats, projects, users, analytics, and notifications/i);
+  assert.match(coworkerPrompt, /automate only exact-project and exact-board ticket tracking plus task attribution to a matching owned running timer/i);
 });
 
 test('README documents deterministic Codex setup and startup recovery', () => {
