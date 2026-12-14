@@ -775,7 +775,7 @@ npm run typecheck
 npm audit --omit=dev
 ```
 
-Pull requests do not need to commit a regenerated `dist/`. Required CI verifies Node.js 18, 20, 22, and 24 on Linux, builds `dist/` from source, smoke-tests the MCP handshake, packs and installs the built artifact, and performs a local Git global installation into an isolated prefix. Every workflow job uses the organization's existing Linux self-hosted runners with the approved `self-hosted`, `Linux`, `X64`, and one `light-runner`, `mid-runner`, or `heavy-runner` label. The repository has no npm publication workflow.
+Pull requests do not need to commit a regenerated `dist/`. Required CI verifies Node.js 18, 20, 22, and 24 on GitHub-hosted Linux, builds `dist/` from source, smoke-tests the MCP handshake, packs and installs the built artifact, and performs a local Git global installation into an isolated prefix. Every workflow job uses GitHub-hosted `ubuntu-latest` runners. The repository has no npm publication workflow.
 
 ### Release flow
 

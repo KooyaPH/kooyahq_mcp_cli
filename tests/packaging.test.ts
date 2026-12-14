@@ -20,6 +20,14 @@ const gitInstallSmoke = existsSync('scripts/smoke-git-install.mjs')
   ? readFileSync('scripts/smoke-git-install.mjs', 'utf8')
   : '';
 
+function workflowJob(name: string): string {
+  const start = workflow.match(new RegExp(`^  ${name}:\\n`, 'm'));
+  assert.ok(start?.index !== undefined, `workflow job ${name} exists`);
+  const bodyStart = start.index + start[0].length;
+  const nextJob = workflow.slice(bodyStart).search(/^  [a-z_]+:\n/m);
+  return workflow.slice(bodyStart, nextJob < 0 ? undefined : bodyStart + nextJob);
+}
+
 test('GitHub installs use committed dist files without compiling TypeScript', () => {
   assert.equal(packageJson.version, '0.3.2');
   assert.equal(packageLock.version, '0.3.2');
@@ -251,19 +259,29 @@ test('README documents permission-gated events and steers chat live signals to e
   assert.doesNotMatch(readme, /sockets, SSE, and `chat watch` are out of scope/);
 });
 
-test('CI uses only approved existing self-hosted Linux labels and releases from main', () => {
+test('CI and release jobs use GitHub-hosted Linux runners and release from main', () => {
   assert.equal((workflow.match(/node scripts\/verify-dist\.mjs/g) ?? []).length, 1);
-  assert.match(workflow, /auto_release:[\s\S]*runs-on: \[self-hosted, Linux, X64, heavy-runner\][\s\S]*contents: write/);
+  for (const name of ['verify', 'required', 'auto_release']) {
+    assert.match(workflowJob(name), /^\s*runs-on: ubuntu-latest$/m, `${name} uses GitHub-hosted Linux`);
+  }
+  assert.match(workflowJob('auto_release'), /^\s*permissions:\n\s+contents: write$/m);
+  assert.equal((workflow.match(/^\s+runs-on: ubuntu-latest$/gm) ?? []).length, 3);
+  assert.match(workflow, /node: \[18, 20, 22, 24\]/);
   assert.match(workflow, /auto_release:[\s\S]*if: \$\{\{ !cancelled\(\) && needs\.required\.result == 'success'/);
   assert.match(workflow, /github\.ref == 'refs\/heads\/main'/);
   assert.match(workflow, /github\.actor != 'github-actions\[bot\]'/);
   assert.match(workflow, /\[skip ci\]/);
   assert.match(workflow, /git ls-remote --exit-code --tags origin/);
   assert.ok(existsSync('scripts/verify-dist.mjs'));
-  assert.match(workflow, /runs-on: \[self-hosted, Linux, X64, mid-runner\]/);
-  assert.match(workflow, /runs-on: \[self-hosted, Linux, X64, light-runner\]/);
-  assert.doesNotMatch(workflow, /ubuntu-latest|macos-latest|windows-latest|cross-platform-smoke|KOOYAHQ_CLI_ENABLE_HOSTED_SMOKE/);
-  assert.equal((workflow.match(/runs-on:/g) ?? []).length, 3);
+  assert.doesNotMatch(workflow, /self-hosted|Linux, X64|light-runner|mid-runner|heavy-runner|macos-latest|windows-latest|cross-platform-smoke|KOOYAHQ_CLI_ENABLE_HOSTED_SMOKE/);
+  assert.equal((workflow.match(/^\s+runs-on:/gm) ?? []).length, 3);
+  assert.match(workflow, /run: npm test/);
+  assert.match(workflow, /run: npm run typecheck/);
+  assert.match(workflow, /run: npm run build/);
+  assert.match(workflow, /run: npm audit --omit=dev/);
+  assert.match(readme, /Required CI verifies Node\.js 18, 20, 22, and 24 on GitHub-hosted Linux/);
+  assert.match(readme, /Every workflow job uses GitHub-hosted `ubuntu-latest` runners/);
+  assert.doesNotMatch(readme, /Every workflow job uses the organization's existing Linux self-hosted runners/);
   assert.match(workflow, /kooyahq\.js --skill/);
   assert.match(workflow, /kooyahq-mcp\.js/);
   assert.match(workflow, /node scripts\/smoke-mcp\.mjs/);
