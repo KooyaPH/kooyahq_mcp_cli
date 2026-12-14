@@ -103,6 +103,9 @@ test('package includes focused MCP manuals and the shared Codex and Claude Code 
   assert.match(coworkerPrompt, /all projects and repositories/i);
   assert.match(coworkerPrompt, /boards, tickets, time tracking, chats, projects, users, analytics, and notifications/i);
   assert.match(coworkerPrompt, /automate only exact-project and exact-board ticket tracking plus task attribution to a matching owned running timer/i);
+  assert.match(coworkerPrompt, /During this installation, do not send KooyaHQ chat messages or publish anything/i);
+  assert.match(coworkerPrompt, /For later work, use ticket comments only as governed by the installed skill/i);
+  assert.doesNotMatch(coworkerPrompt, /Do not send messages or publish anything externally/i);
 });
 
 test('README documents deterministic Codex setup and startup recovery', () => {
