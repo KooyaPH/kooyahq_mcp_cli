@@ -6,6 +6,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import {
+  doctorClaudeIntegration,
   doctorCodexIntegration,
   doctorCursorIntegration,
   installCodexIntegration,
@@ -144,6 +145,8 @@ test('Claude installs only after its exact absent signal and fails doctor when i
   const registered = new Set<string>();
   const accessKey = 'access-key-must-not-reach-client-command';
   const secret = 'secret-must-not-reach-client-command';
+  await mkdir(join(fixture.home, '.claude', 'skills', 'other-skill'), { recursive: true });
+  await writeFile(join(fixture.home, '.claude', 'skills', 'other-skill', 'sentinel'), 'preserve');
   const runtime = runtimeDependencies(fixture, output, {
     KOOYAHQ_ACCESS_KEY_ID: accessKey,
     KOOYAHQ_SECRET_ACCESS_KEY: secret,
@@ -163,6 +166,18 @@ test('Claude installs only after its exact absent signal and fails doctor when i
   const script = join(fixture.packageRoot, 'dist', 'bin', 'kooyahq-mcp.js');
 
   assert.equal(await runCli(['mcp', 'install', '--client', 'claude'], runtime), 0);
+  assert.equal(
+    await readFile(join(fixture.home, '.claude', 'skills', 'kooyahq-cli', 'VERSION'), 'utf8'),
+    '0.3.0\n',
+  );
+  assert.equal(
+    await readFile(join(fixture.home, '.claude', 'skills', 'kooyahq-cli', 'SKILL.md'), 'utf8'),
+    '# KooyaHQ CLI\n',
+  );
+  assert.equal(
+    await readFile(join(fixture.home, '.claude', 'skills', 'other-skill', 'sentinel'), 'utf8'),
+    'preserve',
+  );
   output.length = 0;
   assert.equal(await runCli(['mcp', 'doctor', '--client', 'claude'], runtime), 2);
   assert.match(output.join('\n'), /Claude Code.*cannot verify.*exact.*registration/i);
@@ -180,6 +195,18 @@ test('Claude installs only after its exact absent signal and fails doctor when i
     { command: 'claude', args: ['mcp', 'get', 'kooyahq'] },
   ]);
   assert.doesNotMatch(JSON.stringify(calls), new RegExp(`${accessKey}|${secret}`));
+
+  const doctor = await doctorClaudeIntegration({
+    ...fixture.dependencies,
+    runCommand: async () => ({ status: 0, stdout: 'configured', stderr: '' }),
+  }, false);
+  assert.equal(doctor.checks.find((check) => check.name === 'Claude Code skill')?.ok, true);
+  await writeFile(join(fixture.home, '.claude', 'skills', 'kooyahq-cli', 'SKILL.md'), '# changed\n');
+  const staleDoctor = await doctorClaudeIntegration({
+    ...fixture.dependencies,
+    runCommand: async () => ({ status: 0, stdout: 'configured', stderr: '' }),
+  }, false);
+  assert.equal(staleDoctor.checks.find((check) => check.name === 'Claude Code skill')?.ok, false);
 });
 
 test('OpenClaw and Hermes are manual-only and expose their local stdio descriptors without invoking client commands', async () => {
@@ -326,12 +353,13 @@ test('packaged skill makes the live project catalog a hard gate for mutations', 
   const skill = await readFile(join(skillRoot, 'kooyahq-cli', 'SKILL.md'), 'utf8');
   const mcpGuide = await readFile(join(packageRoot, 'docs', 'codex-mcp.md'), 'utf8');
   const readme = await readFile(join(packageRoot, 'README.md'), 'utf8');
-  assert.match(skill, /## Company-internal project gate/);
-  assert.match(skill, /Before any KooyaHQ mutation, run `kooyahq projects list --all --output json`/);
-  assert.match(skill, /If no exact project display name matches the work, do not create, update, move, comment on, or time-track anything/);
-  assert.match(skill, /top-level `project`.*exact live project display name/i);
-  assert.match(skill, /`projects create`.*rejected/i);
+  assert.match(skill, /## Required project and board gates/);
+  assert.match(skill, /Read the live project catalog with `kooyahq projects list --all --output json`/);
+  assert.match(skill, /If no exact project display name matches the current work, make no ticket or timer changes/);
+  assert.match(skill, /exact live project display name in the top-level `project` field/i);
+  assert.match(skill, /Do not create a project to bypass this gate/i);
   assert.match(mcpGuide, /## Company-internal project gate/);
+  assert.match(mcpGuide, /`projects create`.*unavailable/i);
   assert.match(readme, /## Company-internal project gate/);
 });
 

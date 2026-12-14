@@ -1,11 +1,11 @@
-import { access, readFile } from 'node:fs/promises';
+import { access } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 
 import { ConfigError } from '../../core/errors.js';
 import { SUPPORTED_MCP_PROTOCOL_VERSION } from '../server.js';
 import { localMcpDescriptor } from './local-client.js';
 import { commandRequiresShell, windowsShellArgumentsAreSafe } from './process.js';
-import { installSkill } from './skill.js';
+import { installSkill, installedSkillCheck } from './skill.js';
 import type { DoctorCheck, DoctorReport, SetupDependencies } from './types.js';
 
 const EXPECTED_TOOLS = ['kooyahq_status', 'kooyahq_discover', 'kooyahq_call'];
@@ -195,17 +195,12 @@ async function handshakeCheck(
 }
 
 async function skillCheck(dependencies: SetupDependencies): Promise<DoctorCheck> {
-  try {
-    const version = (await readFile(
-      join(dependencies.codexRoot, 'skills', 'kooyahq-cli', 'VERSION'),
-      'utf8',
-    )).trim();
-    return version === dependencies.version
-      ? { name: 'Codex skill', ok: true, message: `KooyaHQ CLI skill ${version} is installed.` }
-      : { name: 'Codex skill', ok: false, message: 'Installed KooyaHQ CLI skill version is stale.' };
-  } catch {
-    return { name: 'Codex skill', ok: false, message: 'KooyaHQ CLI skill is not installed.' };
-  }
+  return installedSkillCheck(
+    dependencies.packageRoot,
+    join(dependencies.codexRoot, 'skills'),
+    dependencies.version,
+    'Codex',
+  );
 }
 
 async function authenticatedCheck(dependencies: SetupDependencies): Promise<DoctorCheck> {

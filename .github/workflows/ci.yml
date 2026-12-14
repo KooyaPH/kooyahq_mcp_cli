@@ -15,7 +15,7 @@ concurrency:
 jobs:
   verify:
     name: Linux / Node ${{ matrix.node }}
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, mid-runner]
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -45,6 +45,14 @@ jobs:
       - name: Smoke-test MCP handshake and tools
         run: node scripts/smoke-mcp.mjs
 
+      - name: Smoke-test CLI, machine-readable skill, and server command
+        run: |
+          node dist/bin/kooyahq.js --version
+          node dist/bin/kooyahq.js --help >/dev/null
+          node dist/bin/kooyahq.js --skill tickets create --output json >/dev/null
+          node dist/bin/kooyahq-mcp.js --version
+          node dist/bin/kooyahq-mcp.js --help >/dev/null
+
       - name: Verify Git installation assets
         run: node scripts/prepare-git-install.mjs
 
@@ -70,53 +78,10 @@ jobs:
         if: matrix.node == 22
         run: node scripts/smoke-git-install.mjs
 
-  cross-platform-smoke:
-    name: ${{ matrix.os }} / Node 18
-    if: ${{ vars.KOOYAHQ_CLI_ENABLE_HOSTED_SMOKE == 'true' }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-
-      - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: 18
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run tests
-        run: npm test
-
-      - name: Type-check
-        run: npm run typecheck
-
-      - name: Build
-        run: npm run build
-
-      - name: Smoke-test command and machine-readable skill
-        run: |
-          node dist/bin/kooyahq.js --version
-          node dist/bin/kooyahq.js --help >/dev/null
-          node dist/bin/kooyahq.js --skill tickets create --output json >/dev/null
-          node dist/bin/kooyahq-mcp.js --version
-          node dist/bin/kooyahq-mcp.js --help >/dev/null
-          node scripts/smoke-mcp.mjs
-        shell: bash
-
-      - name: Smoke-test local Git global installation and command shim
-        run: node scripts/smoke-git-install.mjs
-
   required:
     name: Required checks
-    runs-on: ubuntu-latest
-    needs: [verify, cross-platform-smoke]
+    runs-on: [self-hosted, Linux, X64, light-runner]
+    needs: [verify]
     if: ${{ always() }}
     steps:
       - name: Verify matrix result
@@ -125,19 +90,14 @@ jobs:
             echo "Verification failed: linux=${{ needs.verify.result }}"
             exit 1
           fi
-          if [ "${{ needs.cross-platform-smoke.result }}" != "success" ] && [ "${{ needs.cross-platform-smoke.result }}" != "skipped" ]; then
-            echo "Verification failed: cross-platform=${{ needs.cross-platform-smoke.result }}"
-            exit 1
-          fi
-          echo "Required Linux checks passed; cross-platform=${{ needs.cross-platform-smoke.result }}."
+          echo "Required Linux checks passed."
 
   auto_release:
     name: Commit dist and release
     needs: [required]
     # GITHUB_TOKEN pushes never start workflows; the actor check and [skip ci] are extra loop guards.
-    # The implicit success() is false when the optional cross-platform-smoke ancestor is skipped.
     if: ${{ !cancelled() && needs.required.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'github-actions[bot]' }}
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, heavy-runner]
     timeout-minutes: 15
     permissions:
       contents: write

@@ -150,25 +150,36 @@ test('update rejects unknown options before network traffic', async () => {
   assert.match(h.stderr.join('\n'), /Usage: kooyahq update/);
 });
 
-test('update refreshes an installed Codex skill from the package', async () => {
+test('update refreshes installed Codex and Claude Code skills from the package', async () => {
   const home = await mkdtemp(join(tmpdir(), 'kooyahq-update-home-'));
   const packageRoot = await mkdtemp(join(tmpdir(), 'kooyahq-update-package-'));
   await mkdir(join(home, '.codex', 'skills', 'kooyahq-cli'), { recursive: true });
   await writeFile(join(home, '.codex', 'skills', 'kooyahq-cli', 'VERSION'), '0.3.0\n');
+  await writeFile(join(home, '.codex', 'skills', 'kooyahq-cli', 'SKILL.md'), '# old Codex skill\n');
+  await mkdir(join(home, '.claude', 'skills', 'kooyahq-cli'), { recursive: true });
+  await writeFile(join(home, '.claude', 'skills', 'kooyahq-cli', 'VERSION'), '0.3.0\n');
+  await writeFile(join(home, '.claude', 'skills', 'kooyahq-cli', 'SKILL.md'), '# old Claude skill\n');
+  await mkdir(join(home, '.claude', 'skills', 'other-skill'), { recursive: true });
+  await writeFile(join(home, '.claude', 'skills', 'other-skill', 'sentinel'), 'preserve');
   await mkdir(join(packageRoot, 'skills', 'kooyahq-cli'), { recursive: true });
-  await writeFile(join(packageRoot, 'skills', 'kooyahq-cli', 'SKILL.md'), '# skill\n');
+  await writeFile(join(packageRoot, 'skills', 'kooyahq-cli', 'SKILL.md'), '# updated skill\n');
   await writeFile(join(packageRoot, 'skills', 'kooyahq-cli', 'VERSION'), '0.4.0\n');
 
   const h = harness({ homeDirectory: home, packageRoot });
   assert.equal(await runCli(['update', '--yes'], h.dependencies), 0);
   assert.equal(await readFile(join(home, '.codex', 'skills', 'kooyahq-cli', 'VERSION'), 'utf8'), '0.4.0\n');
+  assert.equal(await readFile(join(home, '.codex', 'skills', 'kooyahq-cli', 'SKILL.md'), 'utf8'), '# updated skill\n');
+  assert.equal(await readFile(join(home, '.claude', 'skills', 'kooyahq-cli', 'VERSION'), 'utf8'), '0.4.0\n');
+  assert.equal(await readFile(join(home, '.claude', 'skills', 'kooyahq-cli', 'SKILL.md'), 'utf8'), '# updated skill\n');
+  assert.equal(await readFile(join(home, '.claude', 'skills', 'other-skill', 'sentinel'), 'utf8'), 'preserve');
   assert.match(h.stdout.join('\n'), /Refreshed the kooyahq-cli Codex skill/);
+  assert.match(h.stdout.join('\n'), /Refreshed the kooyahq-cli Claude Code skill/);
 });
 
-test('update leaves Codex untouched when no skill is installed', async () => {
+test('update leaves Codex and Claude Code skills untouched when neither is installed', async () => {
   const h = harness();
   assert.equal(await runCli(['update', '--yes'], h.dependencies), 0);
-  assert.doesNotMatch(h.stdout.join('\n'), /Codex skill/);
+  assert.doesNotMatch(h.stdout.join('\n'), /(?:Codex|Claude Code) skill/);
 });
 
 test('update help is offline', async () => {

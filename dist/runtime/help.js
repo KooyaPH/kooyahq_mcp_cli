@@ -76,8 +76,8 @@ Manual-only clients:
   openclaw     OpenClaw (manual registration; no automated install or doctor)
   hermes       Hermes (manual registration; no automated install or doctor)
 
-Install registers an absolute local stdio command. Codex also installs the packaged kooyahq-cli skill.
-Doctor checks the package, client registration, and local MCP handshake; Codex additionally checks its skill version. Claude Code cannot expose its registration as a stable structured descriptor, so its doctor fails closed instead of treating a generic lookup as proof.
+Install registers an absolute local stdio command. Codex and Claude Code also install the same packaged kooyahq-cli skill.
+Doctor checks the package, client registration, and local MCP handshake; Codex and Claude Code also check the exact packaged skill version and contents. Claude Code cannot expose its registration as a stable structured descriptor, so its doctor fails closed instead of treating a generic lookup as proof.
 Use manual for OpenClaw or Hermes to print their client-specific local stdio registration values without modifying client configuration.
 Run the command from the operating system that owns the client: a Windows Cursor desktop uses Windows paths, while WSL configures WSL-local clients.
 Use --online to also validate the configured KooyaHQ profile.`;
@@ -95,7 +95,7 @@ Options:
 Behavior:
   Reads the latest release tag from GitHub. When it is newer than the installed version, runs
   npm uninstall -g kooyahq-cli, then npm install -g --install-links=true --ignore-scripts
-  git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#<tag>. An installed Codex kooyahq-cli skill is refreshed.`;
+  git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#<tag>. Installed Codex and Claude Code kooyahq-cli skills are refreshed.`;
 }
 function commandHelp(command) {
     const documentation = commandDocumentation(command);

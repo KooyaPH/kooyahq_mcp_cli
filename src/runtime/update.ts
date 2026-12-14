@@ -86,7 +86,8 @@ export async function runUpdate(argv: string[], context: UpdateContext): Promise
   }
   context.output.stdout(`Updated kooyahq-cli to ${tag.slice(1)}.`);
 
-  await refreshCodexSkill(context);
+  await refreshInstalledSkill(context, 'Codex', codexSkillRoot(context));
+  await refreshInstalledSkill(context, 'Claude Code', claudeSkillRoot(context));
   if (context.platform !== 'win32') context.output.stdout('Run `hash -r` if your shell still resolves the previous command.');
   return 0;
 }
@@ -110,12 +111,24 @@ async function latestReleaseTag(fetchImpl: typeof globalThis.fetch): Promise<str
   return body.tag_name;
 }
 
-async function refreshCodexSkill(context: UpdateContext): Promise<void> {
+function codexSkillRoot(context: UpdateContext): string {
   const configured = context.environment.CODEX_HOME;
   const codexRoot = configured && isAbsolute(configured) ? configured : join(context.homeDirectory, '.codex');
-  const skillRoot = join(codexRoot, 'skills');
+  return join(codexRoot, 'skills');
+}
+
+function claudeSkillRoot(context: UpdateContext): string {
+  return join(context.homeDirectory, '.claude', 'skills');
+}
+
+async function refreshInstalledSkill(
+  context: UpdateContext,
+  clientName: string,
+  skillRoot: string,
+): Promise<void> {
+  const clientKey = clientName === 'Claude Code' ? 'claude' : 'codex';
   try {
-    await stat(join(skillRoot, 'kooyahq-cli', 'VERSION'));
+    await stat(join(skillRoot, 'kooyahq-cli'));
   } catch {
     return;
   }
@@ -123,9 +136,11 @@ async function refreshCodexSkill(context: UpdateContext): Promise<void> {
     ?? resolve(dirname(fileURLToPath(import.meta.url)), '../..');
   try {
     await installSkill(packageRoot, skillRoot);
-    context.output.stdout('Refreshed the kooyahq-cli Codex skill.');
+    context.output.stdout(`Refreshed the kooyahq-cli ${clientName} skill.`);
   } catch {
-    context.output.stderr('Warning: could not refresh the Codex skill. Run `kooyahq mcp install --client codex`.');
+    context.output.stderr(
+      `Warning: could not refresh the ${clientName} skill. Run \`kooyahq mcp install --client ${clientKey}\`.`,
+    );
   }
 }
 

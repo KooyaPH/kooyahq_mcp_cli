@@ -1,3 +1,6 @@
+import { join } from 'node:path';
+
+import { ConfigError } from '../../core/errors.js';
 import {
   localMcpTargetCheck,
   onlineStatusCheck,
@@ -7,6 +10,7 @@ import {
   runRegistrationCommand,
   unverifiableCommandRegistrationCheck,
 } from './local-client.js';
+import { installSkill, installedSkillCheck } from './skill.js';
 import type { DoctorReport, SetupDependencies } from './types.js';
 
 const CLIENT_NAME = 'Claude Code';
@@ -27,6 +31,14 @@ export async function installClaudeIntegration(dependencies: SetupDependencies):
   await runRegistrationCommand(dependencies, CLIENT_NAME, dependencies.claudeCommand, [
     'mcp', 'add-json', '--scope', 'user', 'kooyahq', JSON.stringify({ type: 'stdio', ...descriptor }),
   ]);
+  try {
+    await installSkill(
+      dependencies.packageRoot,
+      join(dependencies.homeDirectory, '.claude', 'skills'),
+    );
+  } catch {
+    throw new ConfigError('Unable to install the KooyaHQ Claude Code skill.');
+  }
 }
 
 export async function doctorClaudeIntegration(
@@ -40,6 +52,12 @@ export async function doctorClaudeIntegration(
       CLIENT_NAME,
       dependencies.claudeCommand,
       ['mcp', 'get', 'kooyahq'],
+    ),
+    await installedSkillCheck(
+      dependencies.packageRoot,
+      join(dependencies.homeDirectory, '.claude', 'skills'),
+      dependencies.version,
+      'Claude Code',
     ),
     projectGateCheck(),
   ];

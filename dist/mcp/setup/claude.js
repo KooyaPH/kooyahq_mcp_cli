@@ -1,4 +1,7 @@
+import { join } from 'node:path';
+import { ConfigError } from '../../core/errors.js';
 import { localMcpTargetCheck, onlineStatusCheck, projectGateCheck, requireCommandRegistrationAbsent, requireLocalMcpDescriptor, runRegistrationCommand, unverifiableCommandRegistrationCheck, } from './local-client.js';
+import { installSkill, installedSkillCheck } from './skill.js';
 const CLIENT_NAME = 'Claude Code';
 const CLAUDE_NOT_FOUND_MESSAGE = 'No MCP server named "kooyahq". Run `claude mcp add` to add one.';
 export async function installClaudeIntegration(dependencies) {
@@ -9,11 +12,18 @@ export async function installClaudeIntegration(dependencies) {
     await runRegistrationCommand(dependencies, CLIENT_NAME, dependencies.claudeCommand, [
         'mcp', 'add-json', '--scope', 'user', 'kooyahq', JSON.stringify({ type: 'stdio', ...descriptor }),
     ]);
+    try {
+        await installSkill(dependencies.packageRoot, join(dependencies.homeDirectory, '.claude', 'skills'));
+    }
+    catch {
+        throw new ConfigError('Unable to install the KooyaHQ Claude Code skill.');
+    }
 }
 export async function doctorClaudeIntegration(dependencies, online) {
     const checks = [
         await localMcpTargetCheck(dependencies),
         await unverifiableCommandRegistrationCheck(dependencies, CLIENT_NAME, dependencies.claudeCommand, ['mcp', 'get', 'kooyahq']),
+        await installedSkillCheck(dependencies.packageRoot, join(dependencies.homeDirectory, '.claude', 'skills'), dependencies.version, 'Claude Code'),
         projectGateCheck(),
     ];
     if (online)

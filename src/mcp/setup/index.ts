@@ -172,7 +172,7 @@ const installationMessages: Record<McpClient, string[]> = {
     'Restart this operating system’s Cursor client, then run cursor-agent mcp list to confirm its tools are reloaded.',
   ],
   claude: [
-    'KooyaHQ MCP is installed for Claude Code.',
+    'KooyaHQ MCP and the kooyahq-cli skill are installed for Claude Code.',
     'Restart Claude Code before opening a new MCP-enabled session.',
   ],
   gemini: [
