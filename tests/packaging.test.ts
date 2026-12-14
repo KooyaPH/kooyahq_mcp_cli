@@ -69,6 +69,14 @@ test('package includes focused MCP manuals and the shared Codex and Claude Code 
   assert.match(skill, /exactly equals the exact project display name or the exact current task title/i);
   assert.match(skill, /active and archived tickets/i);
   assert.match(skill, /exact column ID/i);
+  assert.match(
+    skill,
+    /1\. `Draft`[\s\S]*2\. `Backlog`[\s\S]*3\. `Ready`[\s\S]*4\. `In Progress`[\s\S]*5\. `On Hold`[\s\S]*6\. `Blocked`[\s\S]*7\. `Testing`[\s\S]*8\. `Ready for Review`[\s\S]*9\. `Done`/,
+  );
+  assert.match(skill, /Set the ticket directly to the column that reflects the work's current reality/i);
+  assert.match(skill, /Cancellation is an archive action, not a board column/i);
+  assert.match(skill, /only when the user supplied a reason/i);
+  assert.doesNotMatch(skill, /`Canceled` —|Do not skip stages/);
   assert.match(skill, /Ready for Review.*second-to-last column/is);
   assert.match(skill, /Done.*only after the user or an authorized owner accepts/is);
   assert.match(skill, /timer belongs to the authenticated user/i);
@@ -84,6 +92,8 @@ test('package includes focused MCP manuals and the shared Codex and Claude Code 
   assert.match(coworkerPrompt, /Codex/);
   assert.match(coworkerPrompt, /Never automate KooyaHQ chat/i);
   assert.match(coworkerPrompt, /Ready for Review/);
+  assert.match(coworkerPrompt, /Draft, Backlog, Ready, In Progress, On Hold, Blocked, Testing, Ready for Review, and Done/);
+  assert.match(coworkerPrompt, /archive its ticket; add a factual comment only if I supplied a reason/i);
 });
 
 test('README documents deterministic Codex setup and startup recovery', () => {

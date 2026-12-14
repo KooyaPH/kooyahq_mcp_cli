@@ -21,19 +21,21 @@ If no exact project display name matches the current work, make no ticket or tim
 
 Read the selected board's tickets across all pages. Search both active and archived tickets (`--archived false` and `--archived true`) before creating anything. A duplicate is an exact title match on the exact selected board for the same work item. If exactly one ticket matches, update that ticket as needed; do not create another. If multiple tickets match, stop and report their IDs or keys. If a matching ticket is archived, do not create a replacement; unarchive it only when the current request clearly resumes that task. Hard-deleted tickets are not visible in ordinary lists, so if the user says a matching task was deleted or asks you to reconcile deleted history, stop and report that the CLI cannot verify that history.
 
-Use this ordered workflow, matching the exact existing column name and then its exact column ID:
+Use these exact nine columns in this order, matching each existing column name and then using its exact column ID:
 
-1. `Draft` — work is still being defined.
-2. `Ready` — scope and acceptance are clear, and work can start.
-3. `In Progress` — an agent or person is actively doing the work.
-4. `Paused/Waiting` — work is intentionally waiting on a dependency or response.
-5. `Blocked` — a concrete blocker prevents progress.
-6. `Testing` — implementation is complete and verification is underway.
-7. `Canceled` — use only when the user explicitly cancels the work.
+1. `Draft` — work is being defined.
+2. `Backlog` — work is accepted but not yet ready to start.
+3. `Ready` — scope and acceptance are clear, and work can start.
+4. `In Progress` — an agent or person is actively doing the work.
+5. `On Hold` — work is waiting on a dependency or response.
+6. `Blocked` — a concrete blocker prevents progress.
+7. `Testing` — implementation is complete and verification is underway.
 8. `Ready for Review` — work and verification are complete and the agent is handing it off. This is the final state for an agent handoff and the second-to-last column.
 9. `Done` — use only after the user or an authorized owner accepts the handoff. This is the last column.
 
-Do not skip stages to make a ticket look complete. Do not mark an agent's work `Done` merely because implementation or tests finished. The agent's final ticket state is `Ready for Review`; move to `Done` only after acceptance. If the board lacks the exact needed column, do not substitute a nearby status or alter the board; report the missing column.
+Set the ticket directly to the column that reflects the work's current reality. Do not move it through intermediate columns or create artificial transitions. Do not mark an agent's work `Done` merely because implementation or tests finished. The agent's final ticket state is `Ready for Review`; move to `Done` only after acceptance. If the board lacks the exact needed column, do not substitute a nearby status or alter the board; report the missing column.
+
+Cancellation is an archive action, not a board column. Only archive a ticket when the user explicitly cancels the task. Use the existing `tickets archive` action with the exact ticket selector and the normal dry-run/readback checks. Add a factual cancellation comment only when the user supplied a reason; quote or summarize only that reason, and never invent one.
 
 Before creating or changing a ticket, compare the ticket's current fields and column ID with the intended values. Make no-op updates or moves only when a value actually needs to change. For each mutation, use `--dry-run` first with the CLI, or `dryRun: true` and `confirm: true` in `kooyahq_call`; verify the exact project, board, ticket, and column IDs in the preview, then execute the same request with `confirm: true`. Routine task tracking requested by the user does not need a second confirmation prompt. Read the ticket back after every create, update, unarchive, or move and confirm its board, fields, and exact column ID.
 
