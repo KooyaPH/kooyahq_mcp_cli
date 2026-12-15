@@ -2,14 +2,14 @@
 
 Install and configure the KooyaHQ CLI first. The local MCP server is a stdio process, so it runs on the same computer as the AI client and uses that computer's KooyaHQ profile. It never exposes the profile to a browser or hosted agent.
 
-For a coworker setup request, use the [legacy KooyaHQ install prompt](legacy-kooyahq-install-prompt.md) after `v0.3.2` is released. It installs the legacy client only; the new CLI remains in development.
+For a coworker setup request, use the [Legacy KooyaHQ install prompt](legacy-kooyahq-install-prompt.md) after `v0.3.3` is released. It configures Legacy only and warns about its current command, MCP, config, environment, and skill namespace conflicts with the published New Console CLI.
 
 ## Shared preparation
 
 On Linux, macOS, or Windows, install Node.js 18 or newer, Git, and the private CLI package. Then configure and verify the local profile:
 
 ```sh
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.2
+npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.3
 kooyahq configure
 kooyahq auth whoami --output json
 ```
