@@ -295,9 +295,9 @@ test('CI and release jobs use GitHub-hosted Linux runners and release from main'
   assert.match(gitInstallSmoke, /git\+file:/);
 });
 
-test('legacy install instructions warn about current New CLI namespace collisions', () => {
-  assert.match(legacyInstallPrompt, /New Console CLI v0\.6\.0 is published/);
-  assert.match(legacyInstallPrompt, /Do not install both into the same user profile/);
-  assert.match(legacyInstallPrompt, /MCP registration name \(`kooyahq`\)/);
-  assert.doesNotMatch(legacyInstallPrompt, /new KooyaHQ CLI is still in development/);
+test('legacy install instructions keep the in-development New CLI out of scope', () => {
+  assert.match(legacyInstallPrompt, /New KooyaHQ CLI\/MCP is still under development/);
+  assert.match(legacyInstallPrompt, /do not install both CLIs into the same user profile/i);
+  assert.match(legacyInstallPrompt, /MCP name `kooyahq`/);
+  assert.doesNotMatch(legacyInstallPrompt, /New Console CLI v0\.6\.0 is published/);
 });

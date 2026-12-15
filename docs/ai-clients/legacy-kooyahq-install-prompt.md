@@ -3,11 +3,11 @@
 Copy and paste this prompt into Codex or Claude Code after the KooyaHQ CLI `v0.3.3` release is available:
 
 ```text
-Install and configure only the KooyaHQ Legacy CLI and local MCP for the client I am using (Codex or Claude Code). The separate New Console CLI v0.6.0 is published, but it currently uses the same global commands (`kooyahq` and `kooyahq-mcp`), MCP registration name (`kooyahq`), skill name (`kooyahq-cli`), config directory (`~/.kooyahq`), and `KOOYAHQ_*` environment namespace. Do not install both into the same user profile. This setup is Legacy-only; do not install, remove, or modify the New CLI.
+Install and configure only the KooyaHQ Legacy CLI and local MCP for the client I am using (Codex or Claude Code). The separate New KooyaHQ CLI/MCP is still under development and is outside this setup. This prompt installs Legacy only; do not install, remove, or modify a New CLI.
 
 Work in this computer's terminal and complete the setup without asking me to enter commands one at a time. First verify Node.js 18+, npm, Git, access to https://github.com/KooyaPH/kooyahq_mcp_cli.git, and that tag v0.3.3 exists. If the tag is unavailable or any prerequisite is missing, stop and report the blocker without installing an untagged branch.
 
-Before installation, inspect the existing global `kooyahq` and `kooyahq-mcp` executables and the selected client's MCP and skill registrations. Inspect only package ownership and command paths; never print full config files or environment values. If either executable, MCP name `kooyahq`, or skill directory `kooyahq-cli` belongs to the New Console CLI or has an unknown owner, stop and report the collision. Do not uninstall, overwrite, or edit that installation or registration. Continue only when no conflicting New/unknown installation exists, or when the existing installation is confirmed to be this Legacy package being upgraded.
+Before installation, inspect the existing global `kooyahq` and `kooyahq-mcp` executables and the selected client's MCP and skill registrations. Inspect only package ownership and command paths; never print full config files or environment values. If either executable, MCP name `kooyahq`, or skill directory `kooyahq-cli` belongs to a New CLI build or has an unknown owner, stop and report the collision. Do not uninstall, overwrite, or edit that installation or registration. Continue only when no conflicting New/unknown installation exists, or when the existing installation is confirmed to be this Legacy package being upgraded.
 
 Install exactly this release:
 
@@ -36,4 +36,4 @@ If a check fails, stop before making unrelated changes. Report the CLI version, 
 
 ## Namespace collision note
 
-The published New Console CLI v0.6.0 and Legacy CLI v0.3.3 currently share the global commands `kooyahq` and `kooyahq-mcp`, MCP registration name `kooyahq`, skill name `kooyahq-cli`, `~/.kooyahq/config.json`, and the `KOOYAHQ_BASE_URL`, `KOOYAHQ_ACCESS_KEY_ID`, and `KOOYAHQ_SECRET_ACCESS_KEY` environment names. New also defines `KOOYAHQ_ORGANIZATION_ID` and `KOOYAHQ_CLI_HOME`. These overlapping names make co-installation unsafe: a global install or client registration can replace the other CLI or make an agent load the wrong skill. Use this prompt for Legacy only. Do not co-install New until maintainers publish and document distinct executable, config, environment, MCP, and skill namespaces.
+The New KooyaHQ CLI/MCP is still under development. Before any future co-installation, maintainers must publish and document distinct executable, config, environment, MCP, and skill namespaces. Until then, do not install both CLIs into the same user profile. Use this prompt for Legacy only, and stop if an existing command, registration, or skill has a New or unknown owner.
