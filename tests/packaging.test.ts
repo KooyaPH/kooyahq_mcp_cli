@@ -16,6 +16,7 @@ const packageLock = JSON.parse(readFileSync('package-lock.json', 'utf8')) as {
 const readme = readFileSync('README.md', 'utf8');
 const installationGuide = readFileSync('docs/installation.md', 'utf8');
 const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+const legacyInstallPrompt = readFileSync('docs/ai-clients/legacy-kooyahq-install-prompt.md', 'utf8');
 const gitInstallSmoke = existsSync('scripts/smoke-git-install.mjs')
   ? readFileSync('scripts/smoke-git-install.mjs', 'utf8')
   : '';
@@ -29,9 +30,9 @@ function workflowJob(name: string): string {
 }
 
 test('GitHub installs use committed dist files without compiling TypeScript', () => {
-  assert.equal(packageJson.version, '0.3.2');
-  assert.equal(packageLock.version, '0.3.2');
-  assert.equal(packageLock.packages?.['']?.version, '0.3.2');
+  assert.equal(packageJson.version, '0.3.3');
+  assert.equal(packageLock.version, '0.3.3');
+  assert.equal(packageLock.packages?.['']?.version, '0.3.3');
   assert.equal(packageJson.bin?.kooyahq, 'dist/bin/kooyahq.js');
   assert.equal(packageJson.bin?.['kooyahq-mcp'], 'dist/bin/kooyahq-mcp.js');
   assert.equal(packageLock.packages?.['']?.bin?.['kooyahq-mcp'], 'dist/bin/kooyahq-mcp.js');
@@ -95,14 +96,14 @@ test('package includes focused MCP manuals and the shared Codex and Claude Code 
   assert.match(skill, /Auth:\s*Unsupported/i);
   assert.match(skill, /Tools:\s*none/i);
   const coworkerPrompt = readFileSync('docs/ai-clients/legacy-kooyahq-install-prompt.md', 'utf8');
-  assert.match(coworkerPrompt, /v0\.3\.2/);
+  assert.match(coworkerPrompt, /v0\.3\.3/);
   assert.match(coworkerPrompt, /Claude Code/);
   assert.match(coworkerPrompt, /Codex/);
   assert.match(coworkerPrompt, /Never automate KooyaHQ chat/i);
   assert.match(coworkerPrompt, /Ready for Review/);
   assert.match(coworkerPrompt, /Draft, Backlog, Ready, In Progress, On Hold, Blocked, Testing, Ready for Review, and Done/);
   assert.match(coworkerPrompt, /archive its ticket; add a factual comment only if I supplied a reason/i);
-  assert.match(coworkerPrompt, /npm install -g --install-links=true --ignore-scripts .*#v0\.3\.2/);
+  assert.match(coworkerPrompt, /npm install -g --install-links=true --ignore-scripts .*#v0\.3\.3/);
   assert.doesNotMatch(coworkerPrompt, /npm uninstall -g kooyahq-cli/);
   assert.match(coworkerPrompt, /~\/\.codex\/AGENTS\.md/);
   assert.match(coworkerPrompt, /~\/\.claude\/CLAUDE\.md/);
@@ -129,7 +130,7 @@ test('README documents deterministic Codex setup and startup recovery', () => {
 });
 
 test('README documents global GitHub install and configuration steps', () => {
-  assert.match(readme, /npm install -g --install-links=true --ignore-scripts git\+https:\/\/github\.com\/KooyaPH\/kooyahq_mcp_cli\.git#v0\.3\.2/);
+  assert.match(readme, /npm install -g --install-links=true --ignore-scripts git\+https:\/\/github\.com\/KooyaPH\/kooyahq_mcp_cli\.git#v0\.3\.3/);
   assert.match(readme, /npm uninstall -g kooyahq-cli/);
   assert.match(readme, /hash -r/);
   assert.match(readme, /tsc: not found/);
@@ -167,7 +168,7 @@ test('installation guides cover CLI and Codex MCP setup on Linux, macOS, and Win
     assert.match(guide, /## macOS/);
     assert.match(guide, /## Windows/);
     assert.match(guide, /## Update/);
-    assert.match(guide, /npm install -g --install-links=true --ignore-scripts git\+https:\/\/github\.com\/KooyaPH\/kooyahq_mcp_cli\.git#v0\.3\.2/);
+    assert.match(guide, /npm install -g --install-links=true --ignore-scripts git\+https:\/\/github\.com\/KooyaPH\/kooyahq_mcp_cli\.git#v0\.3\.3/);
     assert.match(guide, /kooyahq configure/);
     assert.match(guide, /kooyahq auth whoami --output json/);
     assert.match(guide, /kooyahq mcp install --client codex/);
@@ -292,4 +293,11 @@ test('CI and release jobs use GitHub-hosted Linux runners and release from main'
   assert.match(gitInstallSmoke, /--ignore-scripts/);
   assert.match(gitInstallSmoke, /uninstall/);
   assert.match(gitInstallSmoke, /git\+file:/);
+});
+
+test('legacy install instructions warn about current New CLI namespace collisions', () => {
+  assert.match(legacyInstallPrompt, /New Console CLI v0\.6\.0 is published/);
+  assert.match(legacyInstallPrompt, /Do not install both into the same user profile/);
+  assert.match(legacyInstallPrompt, /MCP registration name \(`kooyahq`\)/);
+  assert.doesNotMatch(legacyInstallPrompt, /new KooyaHQ CLI is still in development/);
 });

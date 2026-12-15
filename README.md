@@ -4,6 +4,8 @@ Authenticated command-line access to KooyaHQ projects, boards, tickets, time tra
 
 The package is not published to npmjs.com, and Node.js 18 or newer is required. Install the tagged GitHub release; backend authorization remains mandatory.
 
+The published New Console CLI v0.6.0 and this Legacy CLI currently share the global `kooyahq` and `kooyahq-mcp` commands, MCP name `kooyahq`, `kooyahq-cli` skill, `~/.kooyahq/config.json`, and `KOOYAHQ_*` environment namespace. Do not install both into one user profile until New publishes distinct namespaces.
+
 ## Install
 
 Prerequisites:
@@ -21,7 +23,7 @@ git ls-remote https://github.com/KooyaPH/kooyahq_mcp_cli.git
 ## Linux
 
 ```sh
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.2
+npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.3
 hash -r
 kooyahq --version
 kooyahq --help
@@ -33,7 +35,7 @@ kooyahq-mcp --version
 Install Node.js 18 or newer from nodejs.org or your approved package manager, then run:
 
 ```sh
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.2
+npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.3
 hash -r
 kooyahq --version
 kooyahq --help
@@ -46,7 +48,7 @@ Install Node.js 18 or newer and Git for Windows, then run this in PowerShell:
 
 ```powershell
 git ls-remote https://github.com/KooyaPH/kooyahq_mcp_cli.git
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.2
+npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.3
 kooyahq --version
 kooyahq --help
 kooyahq-mcp --version
@@ -72,7 +74,7 @@ For a manual Git-based global upgrade, remove the current package before install
 
 ```sh
 npm uninstall -g kooyahq-cli
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.2
+npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.3
 hash -r
 kooyahq --version
 ```
@@ -161,7 +163,7 @@ The local MCP server runs only on the same computer as the client. This is the s
 | OpenClaw | `kooyahq mcp manual --client openclaw` | `openclaw mcp doctor kooyahq --probe` after reviewed manual registration |
 | Hermes Agent | `kooyahq mcp manual --client hermes` | `hermes mcp test kooyahq` after reviewed manual registration |
 
-The complete Linux, macOS, and Windows tutorial, configuration locations, recovery steps, and a safe read/mutation scenario are in [AI client tutorials](docs/ai-clients/index.md). The [legacy install prompt](docs/ai-clients/legacy-kooyahq-install-prompt.md) is ready to share after the `v0.3.2` release.
+The complete Linux, macOS, and Windows tutorial, configuration locations, recovery steps, and a safe read/mutation scenario are in [AI client tutorials](docs/ai-clients/index.md). The [legacy install prompt](docs/ai-clients/legacy-kooyahq-install-prompt.md) is ready to share after the `v0.3.3` release.
 
 ChatGPT and Replit are browser/hosted products: **remote gateway required**. They cannot start the local stdio process and are not installed by this CLI. The same boundary applies to Gemini web/API and Claude.ai connectors. A production remote gateway must provide HTTPS, per-user authentication, backend-enforced project validation, approvals, audit logs, rate limits, health checks, and credential revocation before any web installation is documented.
 

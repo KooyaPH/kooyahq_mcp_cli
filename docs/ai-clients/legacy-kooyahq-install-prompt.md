@@ -1,23 +1,25 @@
 # Coworker prompt: install legacy KooyaHQ CLI for Codex or Claude Code
 
-Copy and paste this prompt into Codex or Claude Code after the KooyaHQ CLI `v0.3.2` release is available:
+Copy and paste this prompt into Codex or Claude Code after the KooyaHQ CLI `v0.3.3` release is available:
 
 ```text
-Install and configure the KooyaHQ legacy CLI and local MCP for the client I am using (Codex or Claude Code). Use the legacy package only; the new KooyaHQ CLI is still in development.
+Install and configure only the KooyaHQ Legacy CLI and local MCP for the client I am using (Codex or Claude Code). The separate New Console CLI v0.6.0 is published, but it currently uses the same global commands (`kooyahq` and `kooyahq-mcp`), MCP registration name (`kooyahq`), skill name (`kooyahq-cli`), config directory (`~/.kooyahq`), and `KOOYAHQ_*` environment namespace. Do not install both into the same user profile. This setup is Legacy-only; do not install, remove, or modify the New CLI.
 
-Work in this computer's terminal and complete the setup without asking me to enter commands one at a time. First verify Node.js 18+, npm, Git, access to https://github.com/KooyaPH/kooyahq_mcp_cli.git, and that tag v0.3.2 exists. If the tag is unavailable or any prerequisite is missing, stop and report the blocker without installing an untagged branch.
+Work in this computer's terminal and complete the setup without asking me to enter commands one at a time. First verify Node.js 18+, npm, Git, access to https://github.com/KooyaPH/kooyahq_mcp_cli.git, and that tag v0.3.3 exists. If the tag is unavailable or any prerequisite is missing, stop and report the blocker without installing an untagged branch.
+
+Before installation, inspect the existing global `kooyahq` and `kooyahq-mcp` executables and the selected client's MCP and skill registrations. Inspect only package ownership and command paths; never print full config files or environment values. If either executable, MCP name `kooyahq`, or skill directory `kooyahq-cli` belongs to the New Console CLI or has an unknown owner, stop and report the collision. Do not uninstall, overwrite, or edit that installation or registration. Continue only when no conflicting New/unknown installation exists, or when the existing installation is confirmed to be this Legacy package being upgraded.
 
 Install exactly this release:
 
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.2
+npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.3
 
-Verify `kooyahq --version` reports 0.3.2. Do not print configuration files, environment values, tokens, access-key IDs, or secrets. Preserve the existing `~/.kooyahq/config.json` and environment; do not clear, replace, or copy credentials. Run `kooyahq auth whoami --output json` first. If authentication is not configured or valid, open `kooyahq configure` in a real terminal so I can enter the key in its hidden prompt. Never ask me to paste credentials into this chat or include them in command arguments.
+Verify `kooyahq --version` reports 0.3.3. Do not print configuration files, environment values, tokens, access-key IDs, or secrets. Preserve the existing `~/.kooyahq/config.json` and environment; do not clear, replace, or copy credentials. Run `kooyahq auth whoami --output json` first. If authentication is not configured or valid, open `kooyahq configure` in a real terminal so I can enter the key in its hidden prompt. Never ask me to paste credentials into this chat or include them in command arguments.
 
 Detect the active client:
 - For Codex, run `kooyahq mcp install --client codex`, then `kooyahq mcp doctor --client codex --online`.
 - For Claude Code, run `kooyahq mcp install --client claude`, then `claude mcp get kooyahq` and `kooyahq mcp doctor --client claude`. In a fresh Claude Code session, confirm `/mcp` shows `kooyahq_status`, `kooyahq_discover`, and `kooyahq_call`.
 
-The installer also installs the packaged `kooyahq-cli` skill for that client: Codex uses `${CODEX_HOME}/skills/kooyahq-cli` when `CODEX_HOME` is set, otherwise `~/.codex/skills/kooyahq-cli`; Claude Code uses `~/.claude/skills/kooyahq-cli`. Verify its `VERSION` is 0.3.2 and its `SKILL.md` exists. Preserve all other skills. Restart the client and open a fresh session so it loads the skill and MCP tools. Claude Code's text-only `claude mcp get` output cannot prove the exact saved descriptor, so report that doctor limitation and verify with `/mcp`; Claude.ai web cannot load this local MCP or skill.
+The installer also installs the packaged `kooyahq-cli` skill for that client: Codex uses `${CODEX_HOME}/skills/kooyahq-cli` when `CODEX_HOME` is set, otherwise `~/.codex/skills/kooyahq-cli`; Claude Code uses `~/.claude/skills/kooyahq-cli`. Verify its `VERSION` is 0.3.3 and its `SKILL.md` exists. Preserve all other skills. Restart the client and open a fresh session so it loads the skill and MCP tools. Claude Code's text-only `claude mcp get` output cannot prove the exact saved descriptor, so report that doctor limitation and verify with `/mcp`; Claude.ai web cannot load this local MCP or skill.
 
 After setup, save the following standing instruction in the current client's user-level instructions, preserving existing content and adding to an equivalent section if one already exists:
 - Codex: `~/.codex/AGENTS.md`
@@ -34,4 +36,4 @@ If a check fails, stop before making unrelated changes. Report the CLI version, 
 
 ## Namespace collision note
 
-The legacy package owns the commands `kooyahq` and `kooyahq-mcp`, the `~/.kooyahq` config directory, `KOOYAHQ_*` environment variables, MCP server name `kooyahq`, and skill name `kooyahq-cli`. Keep those names assigned to legacy KooyaHQ. Before installing the new CLI alongside it, give the new package distinct executable, config, environment, MCP server, and skill names; sharing any of those can replace the legacy registration or make agents load the wrong instructions. Do not install the new CLI until its maintainers publish and document those separate namespaces.
+The published New Console CLI v0.6.0 and Legacy CLI v0.3.3 currently share the global commands `kooyahq` and `kooyahq-mcp`, MCP registration name `kooyahq`, skill name `kooyahq-cli`, `~/.kooyahq/config.json`, and the `KOOYAHQ_BASE_URL`, `KOOYAHQ_ACCESS_KEY_ID`, and `KOOYAHQ_SECRET_ACCESS_KEY` environment names. New also defines `KOOYAHQ_ORGANIZATION_ID` and `KOOYAHQ_CLI_HOME`. These overlapping names make co-installation unsafe: a global install or client registration can replace the other CLI or make an agent load the wrong skill. Use this prompt for Legacy only. Do not co-install New until maintainers publish and document distinct executable, config, environment, MCP, and skill namespaces.
