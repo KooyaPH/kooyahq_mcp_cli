@@ -269,14 +269,14 @@ test('README documents permission-gated events and steers chat live signals to e
   assert.doesNotMatch(readme, /sockets, SSE, and `chat watch` are out of scope/);
 });
 
-test('CI and release jobs use approved self-hosted Linux runners and release from main', () => {
+test('standalone CLI CI uses GitHub-hosted Ubuntu and releases from main', () => {
   assert.equal((workflow.match(/node scripts\/verify-dist\.mjs/g) ?? []).length, 1);
-  for (const [name, tier] of Object.entries({ verify: 'mid-runner', required: 'light-runner', auto_release: 'heavy-runner' })) {
-    assert.match(workflowJob(name), new RegExp(`^\\s*runs-on: \\[self-hosted, Linux, X64, ${tier}\\]$`, 'm'), `${name} uses the approved ${tier} runner`);
+  for (const name of ['verify', 'required', 'auto_release']) {
+    assert.match(workflowJob(name), /^\s*runs-on: ubuntu-24\.04$/m, `${name} uses GitHub-hosted Ubuntu 24.04`);
   }
   assert.match(workflowJob('auto_release'), /^\s*permissions:\n\s+contents: write$/m);
-  assert.equal((workflow.match(/^\s+runs-on: \[self-hosted, Linux, X64, (?:light|mid|heavy)-runner\]$/gm) ?? []).length, 3);
-  assert.doesNotMatch(workflow, /runs-on:\s*(?:ubuntu|windows|macos)-latest/);
+  assert.equal((workflow.match(/^\s+runs-on: ubuntu-24\.04$/gm) ?? []).length, 3);
+  assert.doesNotMatch(workflow, /runs-on:.*self-hosted/);
   assert.match(workflow, /node: \[18, 20, 22, 24\]/);
   assert.match(workflow, /auto_release:[\s\S]*if: \$\{\{ !cancelled\(\) && needs\.required\.result == 'success'/);
   assert.match(workflow, /github\.ref == 'refs\/heads\/main'/);
@@ -290,8 +290,8 @@ test('CI and release jobs use approved self-hosted Linux runners and release fro
   assert.match(workflow, /run: npm run typecheck/);
   assert.match(workflow, /run: npm run build/);
   assert.match(workflow, /run: npm audit --omit=dev/);
-  assert.match(readme, /Required CI verifies Node\.js 18, 20, 22, and 24 on the organization's approved self-hosted Linux runners/);
-  assert.match(readme, /Workflow jobs use the existing self-hosted runner pool with the approved light, mid, and heavy labels/);
+  assert.match(readme, /Required CI verifies Node\.js 18, 20, 22, and 24 on GitHub-hosted Ubuntu 24\.04 runners/);
+  assert.match(readme, /This standalone CLI\/MCP repository uses GitHub-hosted Actions/);
   assert.match(readme, /Merging a version change to `main` creates a GitHub tag and release; the package is not published to npm/);
   assert.match(workflow, /kooyahq\.js --skill/);
   assert.match(workflow, /kooyahq-mcp\.js/);
