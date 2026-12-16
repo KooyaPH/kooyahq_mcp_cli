@@ -10,13 +10,18 @@ import {
   projectGateCheck,
   requireLocalMcpDescriptor,
 } from './local-client.js';
+import { assertSkillInstallable, installSkill, installedSkillCheck } from './skill.js';
 import type { DoctorCheck, DoctorReport, SetupDependencies } from './types.js';
 
 const CLIENT_NAME = 'Gemini CLI';
 
 export async function installGeminiIntegration(dependencies: SetupDependencies): Promise<void> {
   const descriptor = await requireLocalMcpDescriptor(dependencies);
+  const skillRoot = join(dependencies.homeDirectory, '.agents', 'skills');
+  const conflictingSkillRoots = [join(dependencies.homeDirectory, '.gemini', 'skills')];
+  await assertSkillInstallable(dependencies.packageRoot, skillRoot, conflictingSkillRoots);
   await installJsonMcpEntry(geminiConfigPath(dependencies), descriptor, CLIENT_NAME);
+  await installSkill(dependencies.packageRoot, skillRoot, { conflictingSkillRoots });
 }
 
 export async function doctorGeminiIntegration(
@@ -27,6 +32,13 @@ export async function doctorGeminiIntegration(
     await localMcpTargetCheck(dependencies),
     await registrationCheck(dependencies),
     await localMcpHandshakeCheck(dependencies),
+    await installedSkillCheck(
+      dependencies.packageRoot,
+      join(dependencies.homeDirectory, '.agents', 'skills'),
+      dependencies.version,
+      CLIENT_NAME,
+      [join(dependencies.homeDirectory, '.gemini', 'skills')],
+    ),
     projectGateCheck(),
   ];
   if (online) checks.push(await onlineStatusCheck(dependencies));

@@ -16,7 +16,7 @@ export interface DoctorReport {
     ok: boolean;
     checks: DoctorCheck[];
 }
-export type McpClient = 'codex' | 'cursor' | 'claude' | 'gemini' | 'antigravity';
+export type McpClient = 'codex' | 'cursor' | 'claude' | 'gemini' | 'grok' | 'antigravity';
 export type ManualMcpClient = 'openclaw' | 'hermes';
 export interface SetupDependencies {
     homeDirectory: string;

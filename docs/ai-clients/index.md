@@ -2,14 +2,14 @@
 
 Install and configure the KooyaHQ CLI first. The local MCP server is a stdio process, so it runs on the same computer as the AI client and uses that computer's KooyaHQ profile. It never exposes the profile to a browser or hosted agent.
 
-For a coworker setup request, use the [Legacy KooyaHQ install prompt](legacy-kooyahq-install-prompt.md) after `v0.3.3` is released. It configures Legacy only and warns about its current command, MCP, config, environment, and skill namespace conflicts with the published New Console CLI.
+For a coworker setup request, use the [Legacy KooyaHQ install prompt](legacy-kooyahq-install-prompt.md) after `v0.3.4` is released. It configures Legacy only and checks for conflicts before installation.
 
 ## Shared preparation
 
 On Linux, macOS, or Windows, install Node.js 18 or newer, Git, and the private CLI package. Then configure and verify the local profile:
 
 ```sh
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.3
+npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.4
 kooyahq configure
 kooyahq auth whoami --output json
 ```
@@ -39,6 +39,7 @@ cursor-agent mcp list-tools kooyahq
 ```
 
 Restart the Cursor desktop app after installation. The expected tools are `kooyahq_status`, `kooyahq_discover`, and `kooyahq_call`.
+The installer also installs the bundled skill to `~/.agents/skills/kooyahq-cli`, shared with Gemini CLI and local Grok Build; the doctor checks its version and contents.
 
 See [the Cursor tutorial](cursor.md) for recovery and safe use.
 
@@ -58,7 +59,20 @@ kooyahq mcp install --client gemini
 kooyahq mcp doctor --client gemini --online
 ```
 
-See [the Gemini CLI tutorial](gemini.md). Keep tool approval enabled; do not set the server to trusted or auto-run.
+This also installs the bundled skill to `~/.agents/skills/kooyahq-cli`, shared with Cursor and local Grok Build. Run `/skills reload` in Gemini CLI and use `/skills list` to verify it. See [the Gemini CLI tutorial](gemini.md). Keep tool approval enabled; do not set the server to trusted or auto-run.
+
+## Grok Build
+
+For local Grok Build terminal or desktop use:
+
+```sh
+kooyahq mcp install --client grok
+kooyahq mcp doctor --client grok --online
+grok mcp list
+grok mcp doctor kooyahq
+```
+
+See [the Grok Build tutorial](grok.md). Grok Build reads local MCP configuration from `~/.cursor/mcp.json` and its shared user-level skill from `~/.agents/skills/kooyahq-cli`. Restart or reload the local client after installation. Hosted Grok chat and cloud agents do not use this local stdio integration.
 
 ## Google Antigravity
 

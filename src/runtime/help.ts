@@ -42,8 +42,8 @@ Run \`kooyahq ${name} <command> --help\` for exact parameters, enums, constraint
 Usage:
   kooyahq configure
   kooyahq configure show|clear
-  kooyahq mcp install --client <codex|cursor|claude|gemini|antigravity>
-  kooyahq mcp doctor --client <codex|cursor|claude|gemini|antigravity> [--online]
+  kooyahq mcp install --client <codex|cursor|claude|gemini|grok|antigravity>
+  kooyahq mcp doctor --client <codex|cursor|claude|gemini|grok|antigravity> [--online]
   kooyahq mcp manual --client <openclaw|hermes>
   kooyahq update [--check] [--yes]
   kooyahq <command> [arguments] [options]
@@ -69,23 +69,24 @@ function mcpHelpText(): string {
   return `KooyaHQ local MCP setup
 
 Usage:
-  kooyahq mcp install --client <codex|cursor|claude|gemini|antigravity>
-  kooyahq mcp doctor --client <codex|cursor|claude|gemini|antigravity>
-  kooyahq mcp doctor --client <codex|cursor|claude|gemini|antigravity> --online
+  kooyahq mcp install --client <codex|cursor|claude|gemini|grok|antigravity>
+  kooyahq mcp doctor --client <codex|cursor|claude|gemini|grok|antigravity>
+  kooyahq mcp doctor --client <codex|cursor|claude|gemini|grok|antigravity> --online
   kooyahq mcp manual --client <openclaw|hermes>
 
 Supported clients:
   codex        Codex, including the packaged kooyahq-cli skill
   cursor       Cursor on this operating system
   claude       Claude Code
-  gemini       Gemini CLI
+  gemini       Gemini CLI, including the packaged kooyahq-cli skill
+  grok         Local Grok Build; uses Cursor-compatible MCP config
   antigravity  Google Antigravity
 Manual-only clients:
   openclaw     OpenClaw (manual registration; no automated install or doctor)
   hermes       Hermes (manual registration; no automated install or doctor)
 
-Install registers an absolute local stdio command. Codex and Claude Code also install the same packaged kooyahq-cli skill.
-Doctor checks the package, client registration, and local MCP handshake; Codex and Claude Code also check the exact packaged skill version and contents. Claude Code cannot expose its registration as a stable structured descriptor, so its doctor fails closed instead of treating a generic lookup as proof.
+Install registers an absolute local stdio command. Codex, Cursor, Claude Code, Gemini CLI, and Grok Build also install the same packaged kooyahq-cli skill.
+Doctor checks the package, client registration, local MCP handshake, and skill version and contents for those clients. Claude Code cannot expose its registration as a stable structured descriptor, so its doctor fails closed instead of treating a generic lookup as proof.
 Use manual for OpenClaw or Hermes to print their client-specific local stdio registration values without modifying client configuration.
 Run the command from the operating system that owns the client: a Windows Cursor desktop uses Windows paths, while WSL configures WSL-local clients.
 Use --online to also validate the configured KooyaHQ profile.`;
@@ -104,7 +105,7 @@ Options:
 Behavior:
   Reads the latest release tag from GitHub. When it is newer than the installed version, runs
   npm uninstall -g kooyahq-cli, then npm install -g --install-links=true --ignore-scripts
-  git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#<tag>. Installed Codex and Claude Code kooyahq-cli skills are refreshed.`;
+  git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#<tag>. Installed KooyaHQ skills for Codex, Cursor, Claude Code, Gemini CLI, and Grok Build are refreshed.`;
 }
 
 function commandHelp(command: CommandSpec): string {

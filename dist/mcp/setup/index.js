@@ -6,6 +6,7 @@ import { doctorClaudeIntegration, installClaudeIntegration } from './claude.js';
 import { doctorCodexIntegration, installCodexIntegration } from './codex.js';
 import { doctorCursorIntegration, installCursorIntegration } from './cursor.js';
 import { doctorGeminiIntegration, installGeminiIntegration } from './gemini.js';
+import { doctorGrokIntegration, installGrokIntegration } from './grok.js';
 import { manualRegistrationMessages } from './manual.js';
 import { clientExecutable, codexExecutable, probeMcp, runCommand } from './process.js';
 export { doctorAntigravityIntegration, installAntigravityIntegration } from './antigravity.js';
@@ -13,6 +14,7 @@ export { doctorClaudeIntegration, installClaudeIntegration } from './claude.js';
 export { doctorCodexIntegration, installCodexIntegration } from './codex.js';
 export { doctorCursorIntegration, installCursorIntegration } from './cursor.js';
 export { doctorGeminiIntegration, installGeminiIntegration } from './gemini.js';
+export { doctorGrokIntegration, installGrokIntegration } from './grok.js';
 export async function runMcpSetupCommand(argv, context) {
     const parsed = parseSetupCommand(argv);
     const dependencies = setupDependencies(context, parsed.action === 'manual' ? undefined : parsed.client);
@@ -110,6 +112,7 @@ const clientIntegrations = {
     cursor: { install: installCursorIntegration, doctor: doctorCursorIntegration },
     claude: { install: installClaudeIntegration, doctor: doctorClaudeIntegration },
     gemini: { install: installGeminiIntegration, doctor: doctorGeminiIntegration },
+    grok: { install: installGrokIntegration, doctor: doctorGrokIntegration },
     antigravity: { install: installAntigravityIntegration, doctor: doctorAntigravityIntegration },
 };
 const installationMessages = {
@@ -119,6 +122,7 @@ const installationMessages = {
     ],
     cursor: [
         'KooyaHQ MCP is installed for Cursor on this operating system.',
+        'The bundled skill is shared from ~/.agents/skills with Gemini CLI and Grok Build.',
         'Restart this operating system’s Cursor client, then run cursor-agent mcp list to confirm its tools are reloaded.',
     ],
     claude: [
@@ -126,8 +130,14 @@ const installationMessages = {
         'Restart Claude Code before opening a new MCP-enabled session.',
     ],
     gemini: [
-        'KooyaHQ MCP is installed for Gemini CLI.',
-        'Restart Gemini CLI before opening a new MCP-enabled session.',
+        'KooyaHQ MCP and the kooyahq-cli skill are installed for Gemini CLI.',
+        'The bundled skill is shared from ~/.agents/skills with Cursor and Grok Build.',
+        'Restart Gemini CLI or run /skills reload, then verify MCP tools and the skill are available.',
+    ],
+    grok: [
+        'KooyaHQ MCP and the kooyahq-cli skill are installed for local Grok Build.',
+        'Grok Build reads MCP through ~/.cursor/mcp.json and shares ~/.agents/skills with Cursor and Gemini CLI.',
+        'Restart or reload Grok Build, then run grok mcp doctor kooyahq to verify the connection.',
     ],
     antigravity: [
         'KooyaHQ MCP is installed for Google Antigravity.',
@@ -139,10 +149,11 @@ function isMcpClient(value) {
         || value === 'cursor'
         || value === 'claude'
         || value === 'gemini'
+        || value === 'grok'
         || value === 'antigravity';
 }
 function mcpClientList() {
-    return 'codex|cursor|claude|gemini|antigravity';
+    return 'codex|cursor|claude|gemini|grok|antigravity';
 }
 function isManualMcpClient(value) {
     return value === 'openclaw' || value === 'hermes';

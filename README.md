@@ -23,7 +23,7 @@ git ls-remote https://github.com/KooyaPH/kooyahq_mcp_cli.git
 ## Linux
 
 ```sh
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.3
+npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.4
 hash -r
 kooyahq --version
 kooyahq --help
@@ -35,7 +35,7 @@ kooyahq-mcp --version
 Install Node.js 18 or newer from nodejs.org or your approved package manager, then run:
 
 ```sh
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.3
+npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.4
 hash -r
 kooyahq --version
 kooyahq --help
@@ -48,7 +48,7 @@ Install Node.js 18 or newer and Git for Windows, then run this in PowerShell:
 
 ```powershell
 git ls-remote https://github.com/KooyaPH/kooyahq_mcp_cli.git
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.3
+npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.4
 kooyahq --version
 kooyahq --help
 kooyahq-mcp --version
@@ -66,7 +66,7 @@ kooyahq update           # confirm, then reinstall the latest release
 kooyahq update --yes     # reinstall without the confirmation prompt
 ```
 
-`kooyahq update` reads the latest release tag from GitHub, and when it is newer than the installed version runs the manual upgrade sequence below with that tag. If the Codex or Claude Code `kooyahq-cli` skill is installed, it is refreshed too. There is no automatic background check.
+`kooyahq update` reads the latest release tag from GitHub, and when it is newer than the installed version runs the manual upgrade sequence below with that tag. Any installed `kooyahq-cli` skills for Codex, Cursor, Claude Code, Gemini CLI, and Grok Build are refreshed too. There is no automatic background check.
 
 Version 0.2.0 has no `update` command, so 0.2.0 users must reinstall once manually with the commands below.
 
@@ -74,7 +74,7 @@ For a manual Git-based global upgrade, remove the current package before install
 
 ```sh
 npm uninstall -g kooyahq-cli
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.3
+npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.4
 hash -r
 kooyahq --version
 ```
@@ -86,7 +86,7 @@ codex mcp remove kooyahq
 npm uninstall -g kooyahq-cli
 ```
 
-Also remove the installed `kooyahq-cli` skill directory for each client you use: `${CODEX_HOME}/skills/kooyahq-cli` when `CODEX_HOME` is set, otherwise `~/.codex/skills/kooyahq-cli`; Claude Code uses `~/.claude/skills/kooyahq-cli`. This leaves other skills unchanged.
+Also remove only the installed `kooyahq-cli` skill directory for each client you use: `${CODEX_HOME}/skills/kooyahq-cli` or `~/.codex/skills/kooyahq-cli`, `~/.claude/skills/kooyahq-cli`, and the shared `~/.agents/skills/kooyahq-cli` used by Cursor, Gemini CLI, and local Grok Build. This leaves other skills unchanged.
 
 ## Configure
 
@@ -156,14 +156,15 @@ The local MCP server runs only on the same computer as the client. This is the s
 | Client | Setup | Verification |
 | --- | --- | --- |
 | Codex | `kooyahq mcp install --client codex` | `kooyahq mcp doctor --client codex --online` |
-| Cursor desktop or Cursor Agent | `kooyahq mcp install --client cursor` on that client's OS | `kooyahq mcp doctor --client cursor --online`; Cursor Agent also supports `cursor-agent mcp list` |
+| Cursor desktop or Cursor Agent | `kooyahq mcp install --client cursor` on that client's OS; also installs the shared bundled skill | `kooyahq mcp doctor --client cursor --online`; Cursor Agent also supports `cursor-agent mcp list` |
 | Claude Code | `kooyahq mcp install --client claude` (also installs `~/.claude/skills/kooyahq-cli`) | `claude mcp get kooyahq`, check the skill `VERSION`, and `/mcp` in Claude Code (the CLI doctor cannot prove the exact registration from text output) |
-| Gemini CLI | `kooyahq mcp install --client gemini` | `kooyahq mcp doctor --client gemini --online` |
+| Gemini CLI | `kooyahq mcp install --client gemini`; also installs the shared bundled skill | `kooyahq mcp doctor --client gemini --online`; `/skills reload` and `/mcp list` |
+| Grok Build (local) | `kooyahq mcp install --client grok`; uses its Cursor-compatible MCP config and the shared user skill path | `kooyahq mcp doctor --client grok --online`; `grok mcp doctor kooyahq` |
 | Google Antigravity | `kooyahq mcp install --client antigravity` | `kooyahq mcp doctor --client antigravity --online` |
 | OpenClaw | `kooyahq mcp manual --client openclaw` | `openclaw mcp doctor kooyahq --probe` after reviewed manual registration |
 | Hermes Agent | `kooyahq mcp manual --client hermes` | `hermes mcp test kooyahq` after reviewed manual registration |
 
-The complete Linux, macOS, and Windows tutorial, configuration locations, recovery steps, and a safe read/mutation scenario are in [AI client tutorials](docs/ai-clients/index.md). The [legacy install prompt](docs/ai-clients/legacy-kooyahq-install-prompt.md) is ready to share after the `v0.3.3` release.
+The complete Linux, macOS, and Windows tutorial, configuration locations, recovery steps, and a safe read/mutation scenario are in [AI client tutorials](docs/ai-clients/index.md). The [legacy install prompt](docs/ai-clients/legacy-kooyahq-install-prompt.md) is ready to share after the `v0.3.4` release.
 
 ChatGPT and Replit are browser/hosted products: **remote gateway required**. They cannot start the local stdio process and are not installed by this CLI. The same boundary applies to Gemini web/API and Claude.ai connectors. A production remote gateway must provide HTTPS, per-user authentication, backend-enforced project validation, approvals, audit logs, rate limits, health checks, and credential revocation before any web installation is documented.
 
@@ -200,7 +201,7 @@ kooyahq mcp doctor --client codex
 kooyahq mcp doctor --client codex --online
 ```
 
-The Codex installer registers absolute Node.js and server-script paths and installs the packaged `kooyahq-cli` skill without changing other skills. Claude Code's installer installs that same skill under `~/.claude/skills/kooyahq-cli`. Restart the client after installation so it reloads the MCP server and skills. The default doctor is offline; `--online` additionally checks the authenticated KooyaHQ profile without printing credentials.
+The Codex installer registers absolute Node.js and server-script paths and installs the packaged `kooyahq-cli` skill without changing other skills. Claude Code's installer installs that same skill under `~/.claude/skills/kooyahq-cli`. Cursor, Gemini CLI, and local Grok Build share `~/.agents/skills/kooyahq-cli`; Cursor and Grok Build also share the `~/.cursor/mcp.json` server registration. Restart the client after installation so it reloads the MCP server and skills. The default doctor is offline; `--online` additionally checks the authenticated KooyaHQ profile without printing credentials.
 
 Do not copy a generic MCP entry that invokes the bare `kooyahq-mcp` command: shell lookup and npm shims can become stale. Use `kooyahq mcp install --client <client>` for supported automatic clients; it writes the exact absolute Node.js and server-script descriptor. For manual-only clients, run `kooyahq mcp manual --client <client>` and enter the emitted absolute descriptor after reviewing it.
 
@@ -777,11 +778,11 @@ npm run typecheck
 npm audit --omit=dev
 ```
 
-Pull requests do not need to commit a regenerated `dist/`. Required CI verifies Node.js 18, 20, 22, and 24 on GitHub-hosted Linux, builds `dist/` from source, smoke-tests the MCP handshake, packs and installs the built artifact, and performs a local Git global installation into an isolated prefix. Every workflow job uses GitHub-hosted `ubuntu-latest` runners. The repository has no npm publication workflow.
+Pull requests do not need to commit a regenerated `dist/`. Required CI verifies Node.js 18, 20, 22, and 24 on GitHub-hosted Ubuntu 24.04 runners, builds `dist/` from source, smoke-tests the MCP handshake, packs and installs the built artifact, and performs a local Git global installation into an isolated prefix. This standalone CLI/MCP repository uses GitHub-hosted Actions; KooyaHQ application workflows follow their separate runner policy. Merging a version change to `main` creates a GitHub tag and release; the package is not published to npm.
 
 ### Release flow
 
-After the required checks pass on a push to `main`, the `auto_release` job on the existing Linux `heavy-runner`:
+After the required checks pass on a push to `main`, the `auto_release` job on GitHub-hosted Ubuntu 24.04:
 
 1. Builds `dist/` and, if it changed, commits it back to `main` as `github-actions[bot]` with `chore: regenerate dist [skip ci]`.
 2. Verifies the committed `dist/` (`node scripts/verify-dist.mjs`) and smoke-tests a Git global installation of that exact commit.

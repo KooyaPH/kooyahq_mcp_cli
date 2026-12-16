@@ -30,9 +30,9 @@ function workflowJob(name: string): string {
 }
 
 test('GitHub installs use committed dist files without compiling TypeScript', () => {
-  assert.equal(packageJson.version, '0.3.3');
-  assert.equal(packageLock.version, '0.3.3');
-  assert.equal(packageLock.packages?.['']?.version, '0.3.3');
+  assert.equal(packageJson.version, '0.3.4');
+  assert.equal(packageLock.version, '0.3.4');
+  assert.equal(packageLock.packages?.['']?.version, '0.3.4');
   assert.equal(packageJson.bin?.kooyahq, 'dist/bin/kooyahq.js');
   assert.equal(packageJson.bin?.['kooyahq-mcp'], 'dist/bin/kooyahq-mcp.js');
   assert.equal(packageLock.packages?.['']?.bin?.['kooyahq-mcp'], 'dist/bin/kooyahq-mcp.js');
@@ -46,7 +46,7 @@ test('GitHub installs use committed dist files without compiling TypeScript', ()
   assert.ok(existsSync('scripts/prepare-git-install.mjs'));
   const prepare = readFileSync('scripts/prepare-git-install.mjs', 'utf8');
   for (const module of [
-    'antigravity', 'claude', 'codex', 'cursor', 'gemini', 'hermes', 'index',
+    'antigravity', 'claude', 'codex', 'cursor', 'gemini', 'grok', 'hermes', 'index',
     'json-config', 'local-client', 'manual', 'openclaw', 'process', 'skill', 'types',
   ]) {
     assert.match(prepare, new RegExp(`dist/mcp/setup/${module}\\.js`));
@@ -70,51 +70,57 @@ test('package includes focused MCP manuals and the shared Codex and Claude Code 
     packageJson.version,
   );
   assert.match(skill, /discover/i);
-  assert.match(skill, /exact selector/i);
+  assert.match(skill, /exact current task\s+title/i);
   assert.match(skill, /dry.?run/i);
   assert.match(skill, /confirm:\s*true/i);
-  assert.match(skill, /read the ticket back after every create/i);
+  assert.match(skill, /Read every\s+created or changed ticket back and verify/is);
   assert.match(skill, /project display name/i);
-  assert.match(skill, /exactly equals the exact project display name or the exact current task title/i);
-  assert.match(skill, /active and archived tickets/i);
-  assert.match(skill, /exact column ID/i);
+  assert.match(skill, /name exactly matches that project display name or the exact current task\s+title/i);
+  assert.match(skill, /checking both\s+`--archived false` and `--archived true`/i);
+  assert.match(skill, /Retain exact board, ticket, column, and timer IDs/i);
   assert.match(
     skill,
-    /1\. `Draft`[\s\S]*2\. `Backlog`[\s\S]*3\. `Ready`[\s\S]*4\. `In Progress`[\s\S]*5\. `On Hold`[\s\S]*6\. `Blocked`[\s\S]*7\. `Testing`[\s\S]*8\. `Ready for Review`[\s\S]*9\. `Done`/,
+    /1\. `Draft`[\s\S]*2\. `Ready`[\s\S]*3\. `In Progress`[\s\S]*4\. `Paused \/ Waiting`[\s\S]*5\. `Blocked`[\s\S]*6\. `Testing`[\s\S]*7\. `Canceled`[\s\S]*8\. `Ready for Review`[\s\S]*9\. `Done`/,
   );
-  assert.match(skill, /Set the ticket directly to the column that reflects the work's current reality/i);
-  assert.match(skill, /Cancellation is an archive action, not a board column/i);
-  assert.match(skill, /only when the user supplied a reason/i);
-  assert.doesNotMatch(skill, /`Canceled` —|Do not skip stages/);
-  assert.match(skill, /Ready for Review.*second-to-last column/is);
+  assert.match(skill, /move the ticket directly\s+to the stage that reflects current reality/i);
+  assert.match(skill, /Never create projects or boards/);
+  assert.match(skill, /authorized archive action/i);
+  assert.match(skill, /Ready for Review[\s\S]*second-to-last/i);
   assert.match(skill, /Done.*only after the user or an authorized owner accepts/is);
-  assert.match(skill, /timer belongs to the authenticated user/i);
-  assert.match(skill, /status is exactly `running`/i);
-  assert.match(skill, /unchanged start time/i);
+  assert.match(skill, /timer is proven to belong to the authenticated user/i);
+  assert.match(skill, /status exactly `running`/i);
+  assert.match(skill, /finalizes attribution for the previous task and starts a new\s+task-attribution segment while the same overall timer keeps running/i);
+  assert.match(skill, /must\s+not pause, stop, or reset the timer, or change its total elapsed time/i);
+  assert.match(skill, /unchanged start\s+time/i);
   assert.match(skill, /Never automate KooyaHQ chat/i);
-  assert.match(skill, /do not create another/i);
+  assert.match(skill, /Do not create\s+a replacement for an archived match/i);
   assert.match(skill, /Auth:\s*Unsupported/i);
   assert.match(skill, /Tools:\s*none/i);
   const coworkerPrompt = readFileSync('docs/ai-clients/legacy-kooyahq-install-prompt.md', 'utf8');
-  assert.match(coworkerPrompt, /v0\.3\.3/);
+  assert.match(coworkerPrompt, /v0\.3\.4/);
   assert.match(coworkerPrompt, /Claude Code/);
   assert.match(coworkerPrompt, /Codex/);
-  assert.match(coworkerPrompt, /Never automate KooyaHQ chat/i);
+  assert.match(coworkerPrompt, /Cursor/);
+  assert.match(coworkerPrompt, /Gemini CLI/);
+  assert.match(coworkerPrompt, /Grok Build/);
+  assert.match(coworkerPrompt, /Never use chat or send progress reports/i);
   assert.match(coworkerPrompt, /Ready for Review/);
-  assert.match(coworkerPrompt, /Draft, Backlog, Ready, In Progress, On Hold, Blocked, Testing, Ready for Review, and Done/);
-  assert.match(coworkerPrompt, /archive its ticket; add a factual comment only if I supplied a reason/i);
-  assert.match(coworkerPrompt, /npm install -g --install-links=true --ignore-scripts .*#v0\.3\.3/);
-  assert.doesNotMatch(coworkerPrompt, /npm uninstall -g kooyahq-cli/);
-  assert.match(coworkerPrompt, /~\/\.codex\/AGENTS\.md/);
-  assert.match(coworkerPrompt, /~\/\.claude\/CLAUDE\.md/);
-  assert.match(coworkerPrompt, /preserving existing content/i);
+  assert.match(coworkerPrompt, /latest stable release at https:\/\/github\.com\/KooyaPH\/kooyahq_mcp_cli\/releases/i);
+  assert.match(coworkerPrompt, /tag, CLI, and bundled skill versions agree/i);
+  assert.match(coworkerPrompt, /Do not install or change the New CLI/i);
+  assert.match(coworkerPrompt, /kooyahq --version/);
+  assert.match(coworkerPrompt, /documented user-level instructions or memory/i);
+  assert.match(coworkerPrompt, /preserve all unrelated content and rules/i);
   assert.match(coworkerPrompt, /do not edit every repository/i);
-  assert.match(coworkerPrompt, /all projects and repositories/i);
-  assert.match(coworkerPrompt, /boards, tickets, time tracking, chats, projects, users, analytics, and notifications/i);
-  assert.match(coworkerPrompt, /automate only exact-project and exact-board ticket tracking plus task attribution to a matching owned running timer/i);
-  assert.match(coworkerPrompt, /During this installation, do not send KooyaHQ chat messages or publish anything/i);
-  assert.match(coworkerPrompt, /For later work, use ticket comments only as governed by the installed skill/i);
-  assert.doesNotMatch(coworkerPrompt, /Do not send messages or publish anything externally/i);
+  assert.match(coworkerPrompt, /exactly matches that project or the exact current task title/i);
+  assert.match(coworkerPrompt, /Draft, Ready, In Progress, Paused \/ Waiting, Blocked, Testing, Canceled, Ready for Review, Done/);
+  assert.match(coworkerPrompt, /Ready for Review is the agent handoff and second-to-last/i);
+  assert.match(coworkerPrompt, /project exactly matches/i);
+  assert.match(coworkerPrompt, /If no exact board exists, skip board\/ticket actions; still check for the matching running timer/i);
+  assert.match(coworkerPrompt, /if matches are multiple or ambiguous, stop/i);
+  assert.match(coworkerPrompt, /read back and verify the exact board, ticket, fields, and column/i);
+  assert.doesNotMatch(coworkerPrompt, /npm pack --dry-run/);
+  assert.doesNotMatch(coworkerPrompt, /published New Console CLI v0\.6\.0/);
 });
 
 test('README documents deterministic Codex setup and startup recovery', () => {
@@ -130,7 +136,8 @@ test('README documents deterministic Codex setup and startup recovery', () => {
 });
 
 test('README documents global GitHub install and configuration steps', () => {
-  assert.match(readme, /npm install -g --install-links=true --ignore-scripts git\+https:\/\/github\.com\/KooyaPH\/kooyahq_mcp_cli\.git#v0\.3\.3/);
+  assert.match(readme, /npm install -g --install-links=true --ignore-scripts git\+https:\/\/github\.com\/KooyaPH\/kooyahq_mcp_cli\.git#v0\.3\.4/);
+  assert.match(readme, /published New Console CLI v0\.6\.0.*share.*commands.*MCP name.*skill/is);
   assert.match(readme, /npm uninstall -g kooyahq-cli/);
   assert.match(readme, /hash -r/);
   assert.match(readme, /tsc: not found/);
@@ -168,7 +175,7 @@ test('installation guides cover CLI and Codex MCP setup on Linux, macOS, and Win
     assert.match(guide, /## macOS/);
     assert.match(guide, /## Windows/);
     assert.match(guide, /## Update/);
-    assert.match(guide, /npm install -g --install-links=true --ignore-scripts git\+https:\/\/github\.com\/KooyaPH\/kooyahq_mcp_cli\.git#v0\.3\.3/);
+    assert.match(guide, /npm install -g --install-links=true --ignore-scripts git\+https:\/\/github\.com\/KooyaPH\/kooyahq_mcp_cli\.git#v0\.3\.4/);
     assert.match(guide, /kooyahq configure/);
     assert.match(guide, /kooyahq auth whoami --output json/);
     assert.match(guide, /kooyahq mcp install --client codex/);
@@ -181,9 +188,10 @@ test('AI client tutorials distinguish supported local setup from remote-only pro
   const clientGuide = readFileSync('docs/ai-clients/index.md', 'utf8');
   assert.match(readme, /## AI client tutorials/);
   assert.match(readme, /kooyahq mcp install --client cursor/);
+  assert.match(readme, /kooyahq mcp install --client grok/);
   assert.match(readme, /ChatGPT.*remote gateway required/is);
   assert.match(readme, /Replit.*remote gateway required/is);
-  for (const client of ['Cursor', 'Claude Code', 'Gemini CLI', 'Google Antigravity', 'OpenClaw', 'Hermes Agent']) {
+  for (const client of ['Cursor', 'Claude Code', 'Gemini CLI', 'Grok Build', 'Google Antigravity', 'OpenClaw', 'Hermes Agent']) {
     assert.match(clientGuide, new RegExp(`## ${client}`));
   }
   assert.match(clientGuide, /cursor-agent mcp list/);
@@ -200,6 +208,7 @@ test('each local MCP client tutorial distinguishes verified installation from ma
     ['cursor', 'Cursor'],
     ['claude', 'Claude Code'],
     ['gemini', 'Gemini CLI'],
+    ['grok', 'local Grok Build'],
     ['antigravity', 'Google Antigravity'],
   ] as const;
   for (const [slug, title] of automaticClients) {
@@ -260,13 +269,14 @@ test('README documents permission-gated events and steers chat live signals to e
   assert.doesNotMatch(readme, /sockets, SSE, and `chat watch` are out of scope/);
 });
 
-test('CI and release jobs use GitHub-hosted Linux runners and release from main', () => {
+test('standalone CLI CI uses GitHub-hosted Ubuntu and releases from main', () => {
   assert.equal((workflow.match(/node scripts\/verify-dist\.mjs/g) ?? []).length, 1);
   for (const name of ['verify', 'required', 'auto_release']) {
-    assert.match(workflowJob(name), /^\s*runs-on: ubuntu-latest$/m, `${name} uses GitHub-hosted Linux`);
+    assert.match(workflowJob(name), /^\s*runs-on: ubuntu-24\.04$/m, `${name} uses GitHub-hosted Ubuntu 24.04`);
   }
   assert.match(workflowJob('auto_release'), /^\s*permissions:\n\s+contents: write$/m);
-  assert.equal((workflow.match(/^\s+runs-on: ubuntu-latest$/gm) ?? []).length, 3);
+  assert.equal((workflow.match(/^\s+runs-on: ubuntu-24\.04$/gm) ?? []).length, 3);
+  assert.doesNotMatch(workflow, /runs-on:.*self-hosted/);
   assert.match(workflow, /node: \[18, 20, 22, 24\]/);
   assert.match(workflow, /auto_release:[\s\S]*if: \$\{\{ !cancelled\(\) && needs\.required\.result == 'success'/);
   assert.match(workflow, /github\.ref == 'refs\/heads\/main'/);
@@ -274,15 +284,15 @@ test('CI and release jobs use GitHub-hosted Linux runners and release from main'
   assert.match(workflow, /\[skip ci\]/);
   assert.match(workflow, /git ls-remote --exit-code --tags origin/);
   assert.ok(existsSync('scripts/verify-dist.mjs'));
-  assert.doesNotMatch(workflow, /self-hosted|Linux, X64|light-runner|mid-runner|heavy-runner|macos-latest|windows-latest|cross-platform-smoke|KOOYAHQ_CLI_ENABLE_HOSTED_SMOKE/);
+  assert.doesNotMatch(workflow, /ubuntu-latest|windows-latest|macos-latest|cross-platform-smoke|KOOYAHQ_CLI_ENABLE_HOSTED_SMOKE/);
   assert.equal((workflow.match(/^\s+runs-on:/gm) ?? []).length, 3);
   assert.match(workflow, /run: npm test/);
   assert.match(workflow, /run: npm run typecheck/);
   assert.match(workflow, /run: npm run build/);
   assert.match(workflow, /run: npm audit --omit=dev/);
-  assert.match(readme, /Required CI verifies Node\.js 18, 20, 22, and 24 on GitHub-hosted Linux/);
-  assert.match(readme, /Every workflow job uses GitHub-hosted `ubuntu-latest` runners/);
-  assert.doesNotMatch(readme, /Every workflow job uses the organization's existing Linux self-hosted runners/);
+  assert.match(readme, /Required CI verifies Node\.js 18, 20, 22, and 24 on GitHub-hosted Ubuntu 24\.04 runners/);
+  assert.match(readme, /This standalone CLI\/MCP repository uses GitHub-hosted Actions/);
+  assert.match(readme, /Merging a version change to `main` creates a GitHub tag and release; the package is not published to npm/);
   assert.match(workflow, /kooyahq\.js --skill/);
   assert.match(workflow, /kooyahq-mcp\.js/);
   assert.match(workflow, /node scripts\/smoke-mcp\.mjs/);
@@ -295,9 +305,10 @@ test('CI and release jobs use GitHub-hosted Linux runners and release from main'
   assert.match(gitInstallSmoke, /git\+file:/);
 });
 
-test('legacy install instructions keep the in-development New CLI out of scope', () => {
-  assert.match(legacyInstallPrompt, /New KooyaHQ CLI\/MCP is still under development/);
-  assert.match(legacyInstallPrompt, /do not install both CLIs into the same user profile/i);
-  assert.match(legacyInstallPrompt, /MCP name `kooyahq`/);
-  assert.doesNotMatch(legacyInstallPrompt, /New Console CLI v0\.6\.0 is published/);
+test('legacy install instructions preserve the published New CLI namespace collision warning', () => {
+  assert.match(legacyInstallPrompt, /Legacy and New currently share/);
+  assert.match(legacyInstallPrompt, /do not co-install them in\s+one user profile/i);
+  assert.match(legacyInstallPrompt, /MCP registration name `kooyahq`/);
+  assert.match(legacyInstallPrompt, /`~\/\.kooyahq`/);
+  assert.match(legacyInstallPrompt, /`KOOYAHQ_\*`/);
 });

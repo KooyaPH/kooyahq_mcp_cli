@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { chmod, mkdtemp, mkdir, readFile, stat, utimes, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { chmod, mkdtemp, mkdir, readFile, rename, stat, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -9,8 +10,10 @@ import {
   doctorClaudeIntegration,
   doctorCodexIntegration,
   doctorCursorIntegration,
+  doctorGrokIntegration,
   installCodexIntegration,
   installCursorIntegration,
+  installGeminiIntegration,
   type SetupDependencies,
   type SetupOverrides,
 } from '../src/mcp/setup/index.js';
@@ -21,6 +24,9 @@ import { runCli, type RuntimeDependencies } from '../src/runtime/run.js';
 test('Cursor installer configures the desktop app and Cursor Agent without replacing other servers', async () => {
   const fixture = await setupFixture();
   const configPath = join(fixture.home, '.cursor', 'mcp.json');
+  const otherSkill = join(fixture.home, '.agents', 'skills', 'other-skill');
+  await mkdir(otherSkill, { recursive: true });
+  await writeFile(join(otherSkill, 'sentinel'), 'preserve');
   await mkdir(dirname(configPath), { recursive: true });
   await writeFile(configPath, JSON.stringify({
     mcpServers: { existing: { command: '/other/server', args: ['--keep'] } },
@@ -37,6 +43,11 @@ test('Cursor installer configures the desktop app and Cursor Agent without repla
     command: fixture.dependencies.nodeExecutable,
     args: [join(fixture.packageRoot, 'dist', 'bin', 'kooyahq-mcp.js')],
   });
+  assert.equal(
+    await readFile(join(fixture.home, '.agents', 'skills', 'kooyahq-cli', 'VERSION'), 'utf8'),
+    '0.3.0\n',
+  );
+  assert.equal(await readFile(join(otherSkill, 'sentinel'), 'utf8'), 'preserve');
 
   const report = await doctorCursorIntegration({
     ...fixture.dependencies,
@@ -47,7 +58,64 @@ test('Cursor installer configures the desktop app and Cursor Agent without repla
   }, true);
   assert.equal(report.ok, true);
   assert.match(JSON.stringify(report), /Cursor registration/i);
+  assert.match(JSON.stringify(report), /Cursor skill.*installed and matches/i);
   assert.match(JSON.stringify(report), /authenticated KooyaHQ profile/i);
+});
+
+test('Grok Build uses its Cursor-compatible MCP config and shared user-level skill directory', async () => {
+  const fixture = await setupFixture();
+  const output: string[] = [];
+  const configPath = join(fixture.home, '.cursor', 'mcp.json');
+  const otherSkill = join(fixture.home, '.agents', 'skills', 'other-skill');
+  await mkdir(dirname(configPath), { recursive: true });
+  await mkdir(otherSkill, { recursive: true });
+  await writeFile(configPath, JSON.stringify({
+    mcpServers: { existing: { command: '/other/server', args: ['--keep'] } },
+  }, null, 2));
+  await writeFile(join(otherSkill, 'sentinel'), 'preserve');
+
+  const runtime = runtimeDependencies(fixture, output);
+  assert.equal(await runCli(['mcp', 'install', '--client', 'grok'], runtime), 0);
+  assert.equal(await runCli(['mcp', 'install', '--client', 'grok'], runtime), 0);
+
+  const config = JSON.parse(await readFile(configPath, 'utf8')) as {
+    mcpServers: Record<string, unknown>;
+  };
+  assert.deepEqual(config.mcpServers.existing, { command: '/other/server', args: ['--keep'] });
+  assert.deepEqual(config.mcpServers.kooyahq, {
+    command: fixture.dependencies.nodeExecutable,
+    args: [join(fixture.packageRoot, 'dist', 'bin', 'kooyahq-mcp.js')],
+  });
+  assert.equal(
+    await readFile(join(fixture.home, '.agents', 'skills', 'kooyahq-cli', 'VERSION'), 'utf8'),
+    '0.3.0\n',
+  );
+  assert.equal(await readFile(join(otherSkill, 'sentinel'), 'utf8'), 'preserve');
+  assert.match(output.join('\n'), /Grok Build/);
+
+  const report = await doctorGrokIntegration({
+    ...fixture.dependencies,
+    probeMcp: async () => ({
+      protocolVersion: '2025-06-18',
+      tools: ['kooyahq_status', 'kooyahq_discover', 'kooyahq_call'],
+    }),
+  }, false);
+  assert.equal(report.ok, true);
+  assert.match(JSON.stringify(report), /Grok Build registration/i);
+  assert.match(JSON.stringify(report), /Grok Build skill.*installed and matches/i);
+
+  await writeFile(configPath, JSON.stringify({
+    ...config,
+    mcpServers: {
+      ...config.mcpServers,
+      kooyahq: { command: '/other/node', args: ['/other/server.js'] },
+    },
+  }));
+  const unsafe = await readFile(configPath, 'utf8');
+  output.length = 0;
+  assert.equal(await runCli(['mcp', 'install', '--client', 'grok'], runtime), 2);
+  assert.match(output.join('\n'), /existing kooyahq.*no changes/i);
+  assert.equal(await readFile(configPath, 'utf8'), unsafe);
 });
 
 test('Cursor installer rejects a non-local existing kooyahq entry without writing', async () => {
@@ -63,6 +131,31 @@ test('Cursor installer rejects a non-local existing kooyahq entry without writin
 
   await assert.rejects(installCursorIntegration(fixture.dependencies), /existing kooyahq.*no changes/i);
   assert.equal(await readFile(configPath, 'utf8'), existing);
+});
+
+test('shared skill conflicts stop Cursor and Gemini setup before changing MCP configuration', async () => {
+  for (const client of ['cursor', 'gemini'] as const) {
+    const fixture = await setupFixture();
+    const conflictRoot = client === 'cursor'
+      ? join(fixture.home, '.cursor', 'skills')
+      : join(fixture.home, '.gemini', 'skills');
+    const conflictSkill = join(conflictRoot, 'kooyahq-cli');
+    const configPath = client === 'cursor'
+      ? join(fixture.home, '.cursor', 'mcp.json')
+      : join(fixture.home, '.gemini', 'settings.json');
+    await mkdir(conflictSkill, { recursive: true });
+    await writeFile(join(conflictSkill, 'SKILL.md'), '# existing client skill\n');
+    await writeFile(join(conflictSkill, 'VERSION'), '1.0.0\n');
+
+    await assert.rejects(
+      client === 'cursor'
+        ? installCursorIntegration(fixture.dependencies)
+        : installGeminiIntegration(fixture.dependencies),
+      /duplicate kooyahq-cli skill/i,
+    );
+    await assert.rejects(stat(configPath), { code: 'ENOENT' });
+    assert.equal(await readFile(join(conflictSkill, 'SKILL.md'), 'utf8'), '# existing client skill\n');
+  }
 });
 
 test('JSON registration preserves other servers, uses the absolute descriptor, and rejects unsafe configuration', async () => {
@@ -98,6 +191,10 @@ test('JSON registration preserves other servers, uses the absolute descriptor, a
   assert.deepEqual(gemini.keep, { setting: true });
   assert.deepEqual(gemini.mcpServers.other, { command: '/other/server', args: ['--keep'] });
   assert.deepEqual(gemini.mcpServers.kooyahq, expected);
+  assert.equal(
+    await readFile(join(fixture.home, '.agents', 'skills', 'kooyahq-cli', 'VERSION'), 'utf8'),
+    '0.3.0\n',
+  );
   assert.deepEqual(antigravity.mcpServers.other, {
     command: '/other/antigravity', args: ['--keep'],
   });
@@ -114,6 +211,7 @@ test('JSON registration preserves other servers, uses the absolute descriptor, a
   output.length = 0;
   assert.equal(await runCli(['mcp', 'doctor', '--client', 'gemini'], runtime), 2);
   assert.match(output.join('\n'), /Gemini CLI has no current KooyaHQ MCP entry/i);
+  assert.match(output.join('\n'), /Gemini CLI skill.*installed and matches/i);
   assert.doesNotMatch(output.join('\n'), /stale-secret/);
   const stale = await readFile(geminiConfig, 'utf8');
   output.length = 0;
@@ -284,7 +382,7 @@ test('root and MCP help distinguish automated clients from manual-only clients',
   const fixture = await setupFixture();
   const output: string[] = [];
   const runtime = runtimeDependencies(fixture, output);
-  const automatedClients = ['codex', 'cursor', 'claude', 'gemini', 'antigravity'];
+  const automatedClients = ['codex', 'cursor', 'claude', 'gemini', 'grok', 'antigravity'];
 
   assert.equal(await runCli(['--help'], runtime), 0);
   for (const client of automatedClients) assert.match(output.join('\n'), new RegExp(client));
@@ -299,7 +397,7 @@ test('root and MCP help distinguish automated clients from manual-only clients',
 
   output.length = 0;
   assert.equal(await runCli(['mcp', 'install', '--client', 'unknown'], runtime), 2);
-  assert.match(output.join('\n'), /codex\|cursor\|claude\|gemini\|antigravity/);
+  assert.match(output.join('\n'), /codex\|cursor\|claude\|gemini\|grok\|antigravity/);
 });
 
 test('Codex installer uses absolute MCP targets, preserves other skills, and is idempotent', async () => {
@@ -353,11 +451,11 @@ test('packaged skill makes the live project catalog a hard gate for mutations', 
   const skill = await readFile(join(skillRoot, 'kooyahq-cli', 'SKILL.md'), 'utf8');
   const mcpGuide = await readFile(join(packageRoot, 'docs', 'codex-mcp.md'), 'utf8');
   const readme = await readFile(join(packageRoot, 'README.md'), 'utf8');
-  assert.match(skill, /## Required project and board gates/);
-  assert.match(skill, /Read the live project catalog with `kooyahq projects list --all --output json`/);
-  assert.match(skill, /If no exact project display name matches the current work, make no ticket or timer changes/);
-  assert.match(skill, /exact live project display name in the top-level `project` field/i);
-  assert.match(skill, /Do not create a project to bypass this gate/i);
+  assert.match(skill, /## Exact project and board gates/);
+  assert.match(skill, /Read `kooyahq projects list --all --output json`/);
+  assert.match(skill, /If no exact project exists, make no ticket or timer changes/);
+  assert.match(skill, /exact live project display name as top-level `project`/i);
+  assert.match(skill, /Never create projects or boards/);
   assert.match(mcpGuide, /## Company-internal project gate/);
   assert.match(mcpGuide, /`projects create`.*unavailable/i);
   assert.match(readme, /## Company-internal project gate/);
@@ -629,11 +727,12 @@ test('skill publisher recovers a stale lock, keeps the target directory, and pub
     waitTimeoutMs: 100,
     retryMs: 5,
     beforePublish: async (relativePath) => {
-      assert.equal((await stat(target)).isDirectory(), true);
+      await assert.rejects(stat(target), { code: 'ENOENT' });
       published.push(relativePath);
     },
   });
   assert.equal(published.at(-1), 'VERSION');
+  assert.equal((await stat(target)).isDirectory(), true);
 });
 
 test('skill publisher rolls back replaced files and serializes concurrent installers', async () => {
@@ -646,6 +745,7 @@ test('skill publisher rolls back replaced files and serializes concurrent instal
   await writeFile(join(target, 'obsolete.txt'), 'remove-me');
   await mkdir(join(target, 'obsolete-dir'));
   await writeFile(join(target, 'obsolete-dir', 'asset.txt'), 'remove-me');
+  await writeSkillOwnershipMarker(target);
 
   await assert.rejects(installSkill(fixture.packageRoot, skillRoot, {
     beforePublish: async (relativePath) => {
@@ -661,8 +761,82 @@ test('skill publisher rolls back replaced files and serializes concurrent instal
   ]);
   assert.equal((await readFile(join(target, 'VERSION'), 'utf8')).trim(), '0.3.0');
   assert.match(await readFile(join(target, 'SKILL.md'), 'utf8'), /KooyaHQ CLI/);
-  await assert.rejects(stat(join(target, 'obsolete.txt')), { code: 'ENOENT' });
-  await assert.rejects(stat(join(target, 'obsolete-dir')), { code: 'ENOENT' });
+  assert.equal(await readFile(join(target, 'obsolete.txt'), 'utf8'), 'remove-me');
+  assert.equal(await readFile(join(target, 'obsolete-dir', 'asset.txt'), 'utf8'), 'remove-me');
+});
+
+test('skill publisher refuses an unowned same-name skill without changing it', async () => {
+  const fixture = await setupFixture();
+  const skillRoot = join(fixture.home, '.agents', 'skills');
+  const target = join(skillRoot, 'kooyahq-cli');
+  await mkdir(target, { recursive: true });
+  await writeFile(join(target, 'SKILL.md'), '# coworker skill\n');
+  await writeFile(join(target, 'VERSION'), '1.0.0\n');
+  await writeFile(join(target, 'notes.txt'), 'keep this');
+
+  await assert.rejects(installSkill(fixture.packageRoot, skillRoot), /unmarked kooyahq-cli skill/i);
+  assert.equal(await readFile(join(target, 'SKILL.md'), 'utf8'), '# coworker skill\n');
+  assert.equal(await readFile(join(target, 'VERSION'), 'utf8'), '1.0.0\n');
+  assert.equal(await readFile(join(target, 'notes.txt'), 'utf8'), 'keep this');
+});
+
+test('skill publisher refuses a duplicate from another supported client skill root', async () => {
+  const fixture = await setupFixture();
+  const skillRoot = join(fixture.home, '.agents', 'skills');
+  const shadow = join(fixture.home, '.cursor', 'skills', 'kooyahq-cli');
+  await mkdir(shadow, { recursive: true });
+  await writeFile(join(shadow, 'SKILL.md'), '# another client skill\n');
+  await writeFile(join(shadow, 'VERSION'), '1.0.0\n');
+
+  await assert.rejects(
+    installSkill(fixture.packageRoot, skillRoot, {
+      conflictingSkillRoots: [join(fixture.home, '.cursor', 'skills')],
+    }),
+    /duplicate kooyahq-cli skill/i,
+  );
+  await assert.rejects(stat(join(skillRoot, 'kooyahq-cli')), { code: 'ENOENT' });
+  assert.equal(await readFile(join(shadow, 'SKILL.md'), 'utf8'), '# another client skill\n');
+});
+
+test('skill publisher recovers both sides of an interrupted directory swap', async () => {
+  for (const committed of [false, true]) {
+    const fixture = await setupFixture();
+    const skillRoot = join(fixture.home, '.agents', 'skills');
+    const target = join(skillRoot, 'kooyahq-cli');
+    await installSkill(fixture.packageRoot, skillRoot);
+
+    const newPackageRoot = join(fixture.home, 'new-package');
+    await mkdir(join(newPackageRoot, 'skills', 'kooyahq-cli'), { recursive: true });
+    await writeFile(join(newPackageRoot, 'skills', 'kooyahq-cli', 'SKILL.md'), '# Updated KooyaHQ CLI\n');
+    await writeFile(join(newPackageRoot, 'skills', 'kooyahq-cli', 'VERSION'), '0.3.1\n');
+    const stagedSkillRoot = join(fixture.home, 'staged-skill-root');
+    await installSkill(newPackageRoot, stagedSkillRoot);
+
+    const token = committed
+      ? '22222222-2222-4222-8222-222222222222'
+      : '11111111-1111-4111-8111-111111111111';
+    const stageName = `.kooyahq-cli-stage-${token}`;
+    const backupName = `.kooyahq-cli-backup-${token}`;
+    const stage = join(skillRoot, stageName);
+    const backup = join(skillRoot, backupName);
+    const newSkill = join(stagedSkillRoot, 'kooyahq-cli');
+    const expected = JSON.parse(await readFile(join(newSkill, '.kooyahq-cli-owner.json'), 'utf8')) as object;
+    await rename(target, backup);
+    if (committed) await rename(newSkill, target);
+    else await rename(newSkill, stage);
+    await writeFile(join(skillRoot, '.kooyahq-cli-publish.json'), JSON.stringify({
+      stage: stageName,
+      backup: backupName,
+      targetExisted: true,
+      expected,
+    }));
+
+    await installSkill(newPackageRoot, skillRoot);
+    assert.equal((await readFile(join(target, 'VERSION'), 'utf8')).trim(), '0.3.1');
+    await assert.rejects(stat(join(skillRoot, '.kooyahq-cli-publish.json')), { code: 'ENOENT' });
+    await assert.rejects(stat(stage), { code: 'ENOENT' });
+    await assert.rejects(stat(backup), { code: 'ENOENT' });
+  }
 });
 
 test('Codex installer restores the previous kooyahq entry when replacement fails', async () => {
@@ -791,6 +965,21 @@ async function setupFixture(): Promise<{
       onlineCheck: async () => true,
     },
   };
+}
+
+async function writeSkillOwnershipMarker(target: string): Promise<void> {
+  const [version, document] = await Promise.all([
+    readFile(join(target, 'VERSION'), 'utf8'),
+    readFile(join(target, 'SKILL.md'), 'utf8'),
+  ]);
+  await writeFile(join(target, '.kooyahq-cli-owner.json'), `${JSON.stringify({
+    owner: 'KooyaPH/kooyahq_mcp_cli',
+    version: version.trim(),
+    files: {
+      'SKILL.md': createHash('sha256').update(document).digest('hex'),
+      VERSION: createHash('sha256').update(version).digest('hex'),
+    },
+  })}\n`);
 }
 
 function runtimeDependencies(

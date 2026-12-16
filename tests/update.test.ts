@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -150,15 +151,20 @@ test('update rejects unknown options before network traffic', async () => {
   assert.match(h.stderr.join('\n'), /Usage: kooyahq update/);
 });
 
-test('update refreshes installed Codex and Claude Code skills from the package', async () => {
+test('update refreshes installed client skills from the package', async () => {
   const home = await mkdtemp(join(tmpdir(), 'kooyahq-update-home-'));
   const packageRoot = await mkdtemp(join(tmpdir(), 'kooyahq-update-package-'));
-  await mkdir(join(home, '.codex', 'skills', 'kooyahq-cli'), { recursive: true });
-  await writeFile(join(home, '.codex', 'skills', 'kooyahq-cli', 'VERSION'), '0.3.0\n');
-  await writeFile(join(home, '.codex', 'skills', 'kooyahq-cli', 'SKILL.md'), '# old Codex skill\n');
-  await mkdir(join(home, '.claude', 'skills', 'kooyahq-cli'), { recursive: true });
-  await writeFile(join(home, '.claude', 'skills', 'kooyahq-cli', 'VERSION'), '0.3.0\n');
-  await writeFile(join(home, '.claude', 'skills', 'kooyahq-cli', 'SKILL.md'), '# old Claude skill\n');
+  const skillRoots = [
+    join(home, '.codex', 'skills'),
+    join(home, '.claude', 'skills'),
+    join(home, '.agents', 'skills'),
+  ];
+  for (const skillRoot of skillRoots) {
+    await mkdir(join(skillRoot, 'kooyahq-cli'), { recursive: true });
+    await writeFile(join(skillRoot, 'kooyahq-cli', 'VERSION'), '0.3.0\n');
+    await writeFile(join(skillRoot, 'kooyahq-cli', 'SKILL.md'), '# old skill\n');
+    await writeSkillOwnershipMarker(join(skillRoot, 'kooyahq-cli'));
+  }
   await mkdir(join(home, '.claude', 'skills', 'other-skill'), { recursive: true });
   await writeFile(join(home, '.claude', 'skills', 'other-skill', 'sentinel'), 'preserve');
   await mkdir(join(packageRoot, 'skills', 'kooyahq-cli'), { recursive: true });
@@ -167,19 +173,38 @@ test('update refreshes installed Codex and Claude Code skills from the package',
 
   const h = harness({ homeDirectory: home, packageRoot });
   assert.equal(await runCli(['update', '--yes'], h.dependencies), 0);
-  assert.equal(await readFile(join(home, '.codex', 'skills', 'kooyahq-cli', 'VERSION'), 'utf8'), '0.4.0\n');
-  assert.equal(await readFile(join(home, '.codex', 'skills', 'kooyahq-cli', 'SKILL.md'), 'utf8'), '# updated skill\n');
-  assert.equal(await readFile(join(home, '.claude', 'skills', 'kooyahq-cli', 'VERSION'), 'utf8'), '0.4.0\n');
-  assert.equal(await readFile(join(home, '.claude', 'skills', 'kooyahq-cli', 'SKILL.md'), 'utf8'), '# updated skill\n');
+  for (const skillRoot of skillRoots) {
+    assert.equal(await readFile(join(skillRoot, 'kooyahq-cli', 'VERSION'), 'utf8'), '0.4.0\n');
+    assert.equal(await readFile(join(skillRoot, 'kooyahq-cli', 'SKILL.md'), 'utf8'), '# updated skill\n');
+  }
   assert.equal(await readFile(join(home, '.claude', 'skills', 'other-skill', 'sentinel'), 'utf8'), 'preserve');
   assert.match(h.stdout.join('\n'), /Refreshed the kooyahq-cli Codex skill/);
   assert.match(h.stdout.join('\n'), /Refreshed the kooyahq-cli Claude Code skill/);
+  assert.match(h.stdout.join('\n'), /Refreshed the kooyahq-cli Cursor, Gemini CLI, and Grok Build skill/);
 });
 
-test('update leaves Codex and Claude Code skills untouched when neither is installed', async () => {
+test('update leaves client skill directories untouched when none are installed', async () => {
   const h = harness();
   assert.equal(await runCli(['update', '--yes'], h.dependencies), 0);
-  assert.doesNotMatch(h.stdout.join('\n'), /(?:Codex|Claude Code) skill/);
+  assert.doesNotMatch(h.stdout.join('\n'), /(?:Codex|Claude Code|Cursor, Gemini CLI, and Grok Build) skill/);
+});
+
+test('update preserves an unowned same-name skill and reports that it could not refresh it', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'kooyahq-update-home-'));
+  const packageRoot = await mkdtemp(join(tmpdir(), 'kooyahq-update-package-'));
+  const target = join(home, '.agents', 'skills', 'kooyahq-cli');
+  await mkdir(target, { recursive: true });
+  await writeFile(join(target, 'VERSION'), '1.0.0\n');
+  await writeFile(join(target, 'SKILL.md'), '# unrelated skill\n');
+  await mkdir(join(packageRoot, 'skills', 'kooyahq-cli'), { recursive: true });
+  await writeFile(join(packageRoot, 'skills', 'kooyahq-cli', 'SKILL.md'), '# updated skill\n');
+  await writeFile(join(packageRoot, 'skills', 'kooyahq-cli', 'VERSION'), '0.4.0\n');
+
+  const h = harness({ homeDirectory: home, packageRoot });
+  assert.equal(await runCli(['update', '--yes'], h.dependencies), 0);
+  assert.equal(await readFile(join(target, 'VERSION'), 'utf8'), '1.0.0\n');
+  assert.equal(await readFile(join(target, 'SKILL.md'), 'utf8'), '# unrelated skill\n');
+  assert.match(h.stderr.join('\n'), /could not refresh.*Cursor, Gemini CLI, and Grok Build skill/i);
 });
 
 test('update help is offline', async () => {
@@ -188,3 +213,18 @@ test('update help is offline', async () => {
   assert.match(h.stdout.join('\n'), /kooyahq update \[--check\] \[--yes\]/);
   assert.deepEqual(h.fetchedUrls, []);
 });
+
+async function writeSkillOwnershipMarker(target: string): Promise<void> {
+  const [version, document] = await Promise.all([
+    readFile(join(target, 'VERSION'), 'utf8'),
+    readFile(join(target, 'SKILL.md'), 'utf8'),
+  ]);
+  await writeFile(join(target, '.kooyahq-cli-owner.json'), `${JSON.stringify({
+    owner: 'KooyaPH/kooyahq_mcp_cli',
+    version: version.trim(),
+    files: {
+      'SKILL.md': createHash('sha256').update(document).digest('hex'),
+      VERSION: createHash('sha256').update(version).digest('hex'),
+    },
+  })}\n`);
+}

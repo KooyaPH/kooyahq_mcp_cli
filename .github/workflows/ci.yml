@@ -15,7 +15,7 @@ concurrency:
 jobs:
   verify:
     name: Linux / Node ${{ matrix.node }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -80,7 +80,7 @@ jobs:
 
   required:
     name: Required checks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [verify]
     if: ${{ always() }}
     steps:
@@ -97,7 +97,7 @@ jobs:
     needs: [required]
     # GITHUB_TOKEN pushes never start workflows; the actor check and [skip ci] are extra loop guards.
     if: ${{ !cancelled() && needs.required.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'github-actions[bot]' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: write

@@ -1,4 +1,5 @@
 import { ValidationError } from '../core/errors.js';
+import { normalizeBoardColumnCompletion } from './boards/completion.js';
 import type {
   CommandRequest,
   CommandSpec,
@@ -147,6 +148,7 @@ export function buildRequest(catalog: CommandSpec[], argv: string[]): CommandReq
     }),
   );
   const body = { ...command.staticBody, ...positionalBody, ...providedBody };
+  normalizeBoardColumnCompletion(command.name, body);
 
   if (command.requireBody && Object.keys(providedBody).length === 0) {
     throw new ValidationError(`${command.name} requires at least one data option.`);

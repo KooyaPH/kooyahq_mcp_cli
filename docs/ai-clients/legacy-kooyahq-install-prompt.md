@@ -1,39 +1,29 @@
-# Coworker prompt: install legacy KooyaHQ CLI for Codex or Claude Code
+# Coworker prompt: install Legacy KooyaHQ
 
-Copy and paste this prompt into Codex or Claude Code after the KooyaHQ CLI `v0.3.3` release is available:
+Paste into Codex, Claude Code, Cursor, Gemini CLI, or local Grok Build after Legacy v0.3.4 is published.
 
 ```text
-Install and configure only the KooyaHQ Legacy CLI and local MCP for the client I am using (Codex or Claude Code). The separate New KooyaHQ CLI/MCP is still under development and is outside this setup. This prompt installs Legacy only; do not install, remove, or modify a New CLI.
+Install and configure the Legacy KooyaHQ CLI, its local MCP server, and bundled `kooyahq-cli` skill. Do not install or change the New CLI.
 
-Work in this computer's terminal and complete the setup without asking me to enter commands one at a time. First verify Node.js 18+, npm, Git, access to https://github.com/KooyaPH/kooyahq_mcp_cli.git, and that tag v0.3.3 exists. If the tag is unavailable or any prerequisite is missing, stop and report the blocker without installing an untagged branch.
+1. Check the latest stable release at https://github.com/KooyaPH/kooyahq_mcp_cli/releases. Continue only when v0.3.4 or newer is published and the tag, CLI, and bundled skill versions agree. Read https://github.com/KooyaPH/kooyahq_mcp_cli/blob/main/docs/installation.md. Check existing commands, profile, MCP entry, and skill first. Legacy and New currently share the `kooyahq` and `kooyahq-mcp` commands, MCP registration name `kooyahq`, skill name `kooyahq-cli`, `~/.kooyahq`, and `KOOYAHQ_*`; do not co-install them in one user profile. Stop if an unknown/New install or unowned skill uses those names. Never print or copy credentials.
 
-Before installation, inspect the existing global `kooyahq` and `kooyahq-mcp` executables and the selected client's MCP and skill registrations. Inspect only package ownership and command paths; never print full config files or environment values. If either executable, MCP name `kooyahq`, or skill directory `kooyahq-cli` belongs to a New CLI build or has an unknown owner, stop and report the collision. Do not uninstall, overwrite, or edit that installation or registration. Continue only when no conflicting New/unknown installation exists, or when the existing installation is confirmed to be this Legacy package being upgraded.
+2. Install the exact published tag using Node.js 18+ and Git. Replace `v0.3.4` in this command with the newer verified tag if step 1 found one:
+   `npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.4`
+   Check `kooyahq --version` and `kooyahq-mcp --version`. If no profile is configured, run `kooyahq configure` and let the user enter the key in its hidden prompt; verify with `kooyahq auth whoami --output json`.
 
-Install exactly this release:
+3. Install for the local client and verify it:
+   - Codex: `kooyahq mcp install --client codex`; `kooyahq mcp doctor --client codex --online`.
+   - Claude Code: use `--client claude`; verify with `claude mcp get kooyahq` and `/mcp` in a fresh session.
+   - Cursor: use `--client cursor`; verify with its doctor and `cursor-agent mcp list`.
+   - Gemini CLI: use `--client gemini`; verify with its doctor, `/mcp list`, and `/skills list`.
+   - Local Grok Build only: use `--client grok`; verify with its doctor and `grok mcp doctor kooyahq`. Hosted Grok chat/cloud agents are not supported for this local stdio server.
+   Cursor and Grok Build share `~/.cursor/mcp.json`. Cursor, Gemini CLI, and Grok Build share `~/.agents/skills/kooyahq-cli`. Follow the client guide's reload steps; verify the three tools `kooyahq_status`, `kooyahq_discover`, and `kooyahq_call`, and that the installed skill version matches `kooyahq --version` and appears in the client's skill list. Stop on any failure; don't edit unrelated config.
 
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.3
+4. Add the skill and a short rule to the client's documented user-level instructions or memory so the behavior applies across projects. Read and merge existing instructions; preserve all unrelated content and rules. Do not edit every repository. Mention these CLI areas for reference only: projects, boards, tickets, time tracking, analytics, users, notifications, events, announcements, presence, settings, documentation, KooyaPedia, posts, AI News, chat, and Meet. Automate only boards, tickets, and matching timer attribution. Never use chat or send progress reports.
 
-Verify `kooyahq --version` reports 0.3.3. Do not print configuration files, environment values, tokens, access-key IDs, or secrets. Preserve the existing `~/.kooyahq/config.json` and environment; do not clear, replace, or copy credentials. Run `kooyahq auth whoami --output json` first. If authentication is not configured or valid, open `kooyahq configure` in a real terminal so I can enter the key in its hidden prompt. Never ask me to paste credentials into this chat or include them in command arguments.
+For each work task, resolve its exact project from the live project list; never infer it. If none exists, make no board, ticket, or timer changes. Use a board only when its name exactly matches that project or the exact current task title. If no exact board exists, skip board/ticket actions; still check for the matching running timer. Never create boards or change columns during routine tracking. Use each board's live editable columns; the standard default template order is Draft, Ready, In Progress, Paused / Waiting, Blocked, Testing, Canceled, Ready for Review, Done. Matching label colors: Draft slate #94A3B8, Ready blue #3B82F6, In Progress indigo #6366F1, Paused / Waiting orange #F97316, Blocked red #EF4444, Testing amber #F59E0B, Canceled slate #64748B, Ready for Review purple #A855F7, Done green #22C55E. Ready for Review is the agent handoff and second-to-last; Done is final and only after user/owner acceptance.
 
-Detect the active client:
-- For Codex, run `kooyahq mcp install --client codex`, then `kooyahq mcp doctor --client codex --online`.
-- For Claude Code, run `kooyahq mcp install --client claude`, then `claude mcp get kooyahq` and `kooyahq mcp doctor --client claude`. In a fresh Claude Code session, confirm `/mcp` shows `kooyahq_status`, `kooyahq_discover`, and `kooyahq_call`.
+On a matching board, read active and archived tickets before creating. Reuse one exact active match; if matches are multiple or ambiguous, stop. Never replace an archived/deleted match or restore one without explicit user direction. Update or create the ticket, add a concise factual comment when useful, move it to the stage that reflects current reality, then read back and verify the exact board, ticket, fields, and column.
 
-The installer also installs the packaged `kooyahq-cli` skill for that client: Codex uses `${CODEX_HOME}/skills/kooyahq-cli` when `CODEX_HOME` is set, otherwise `~/.codex/skills/kooyahq-cli`; Claude Code uses `~/.claude/skills/kooyahq-cli`. Verify its `VERSION` is 0.3.3 and its `SKILL.md` exists. Preserve all other skills. Restart the client and open a fresh session so it loads the skill and MCP tools. Claude Code's text-only `claude mcp get` output cannot prove the exact saved descriptor, so report that doctor limitation and verify with `/mcp`; Claude.ai web cannot load this local MCP or skill.
-
-After setup, save the following standing instruction in the current client's user-level instructions, preserving existing content and adding to an equivalent section if one already exists:
-- Codex: `~/.codex/AGENTS.md`
-- Claude Code: `~/.claude/CLAUDE.md`
-
-If both clients are used, update both user-level files. Add only this concise KooyaHQ rule; do not edit every repository or add project-level instruction files:
-
-> Across all projects and repositories, invoke the installed `kooyahq-cli` skill for KooyaHQ work. The CLI exposes boards, tickets, time tracking, chats, projects, users, analytics, and notifications, but automate only exact-project and exact-board ticket tracking plus task attribution to a matching owned running timer. If project or board identity is missing, do not change tickets; evaluate timer attribution independently. Preserve timer running state and elapsed time. Set tickets directly to current reality using exact column IDs in this order: Draft, Backlog, Ready, In Progress, On Hold, Blocked, Testing, Ready for Review, Done. End agent handoffs in Ready for Review; use Done only after acceptance. Archive tickets only when I explicitly cancel a task, and add a factual cancellation comment only when I supply a reason. Never automate KooyaHQ chat; chat stays manual.
-
-Read and follow the installed `kooyahq-cli` skill for future work. It requires an exact live project and an exact existing board match for ticket work. If no exact project matches, make no ticket or timer changes. If the project matches but no board matches, make no ticket changes; evaluate timer attribution independently. Deduplicate active and archived tickets before creating, use exact column IDs, update and comment only when needed, and read each change back. The exact nine columns, in order, are Draft, Backlog, Ready, In Progress, On Hold, Blocked, Testing, Ready for Review, and Done. Set the ticket directly to the column matching current reality. The final state for your handoff is `Ready for Review`, second-to-last; use `Done` only after acceptance. If I explicitly cancel a task, archive its ticket; add a factual comment only if I supplied a reason. Timer attribution is separate: add a task only to one of my timers verified running for the exact project, preserve its running state and elapsed time, and leave timers untouched when there is no verified match. Never automate KooyaHQ chat or send chat messages. The CLI has other domains, but this skill only automates ticket tracking and matching timer attribution.
-
-If a check fails, stop before making unrelated changes. Report the CLI version, selected client, MCP and skill checks, whether a hidden authentication prompt was needed, and any blocker. During this installation, do not send KooyaHQ chat messages or publish anything. For later work, use ticket comments only as governed by the installed skill.
+For time tracking, read the authenticated user and running timers. Add task attribution only when exactly one running timer is verified as owned by that user and its project exactly matches. If already attributed to this task, do nothing. Otherwise add the task to that exact timer; preserve its running state, start, and total elapsed time. Never start, stop, pause, resume, or reset a timer. Read back and verify ownership, project, status, start, and elapsed time. If no exact timer exists or anything is ambiguous, leave timers untouched.
 ```
-
-## Namespace collision note
-
-The New KooyaHQ CLI/MCP is still under development. Before any future co-installation, maintainers must publish and document distinct executable, config, environment, MCP, and skill namespaces. Until then, do not install both CLIs into the same user profile. Use this prompt for Legacy only, and stop if an existing command, registration, or skill has a New or unknown owner.

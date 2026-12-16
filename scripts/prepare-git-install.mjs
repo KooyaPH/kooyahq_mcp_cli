@@ -11,6 +11,7 @@ const requiredFiles = [
   'dist/mcp/setup/cursor.js',
   'dist/mcp/setup/claude.js',
   'dist/mcp/setup/gemini.js',
+  'dist/mcp/setup/grok.js',
   'dist/mcp/setup/antigravity.js',
   'dist/mcp/setup/openclaw.js',
   'dist/mcp/setup/hermes.js',

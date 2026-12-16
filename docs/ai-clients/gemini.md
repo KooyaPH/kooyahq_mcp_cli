@@ -8,7 +8,9 @@ Gemini CLI runs KooyaHQ as a local stdio MCP server with the current machine's K
 kooyahq mcp install --client gemini
 ```
 
-The installer updates only the `kooyahq` entry in `~/.gemini/settings.json` and preserves other `mcpServers` entries.
+The installer updates only the `kooyahq` entry in `~/.gemini/settings.json`, preserves other `mcpServers` entries, and installs the bundled skill to `~/.agents/skills/kooyahq-cli`. Gemini CLI, Cursor, and local Grok Build share this user-level skill path.
+
+If another `kooyahq-cli` skill directory already exists under `~/.gemini/skills`, the installer and doctor stop and report the duplicate. Review it before removing or merging anything.
 
 ## Verify
 
@@ -16,7 +18,7 @@ The installer updates only the `kooyahq` entry in `~/.gemini/settings.json` and 
 kooyahq mcp doctor --client gemini --online
 ```
 
-Restart Gemini CLI, then use its MCP management view (for example `/mcp list`) to confirm `kooyahq_status`, `kooyahq_discover`, and `kooyahq_call` are available.
+Restart Gemini CLI or run `/skills reload`. Use `/mcp list` to confirm `kooyahq_status`, `kooyahq_discover`, and `kooyahq_call`, and `/skills list` to confirm `kooyahq-cli` is loaded.
 
 ## Use safely
 

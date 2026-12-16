@@ -14,7 +14,7 @@ const BOARD_COLUMNS_SCHEMA = {
     items: {
         type: 'object',
         additionalProperties: false,
-        required: ['id', 'name', 'order', 'isDoneColumn'],
+        required: ['id', 'name', 'order'],
         properties: {
             id: {
                 type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9_-]*$', maxLength: 100,
@@ -80,7 +80,7 @@ const boardCreateBody = {
         apiName: 'columns',
         type: 'json-array',
         jsonSchema: BOARD_COLUMNS_SCHEMA,
-        example: '[{"id":"backlog","name":"Backlog","order":0,"hexColor":"#64748b","wipLimit":10,"isDoneColumn":false}]',
+        example: '[{"id":"ready","name":"Ready","order":1,"hexColor":"#3B82F6"},{"id":"done","name":"Done","order":8,"hexColor":"#22C55E"}]',
     },
     'settings-json': {
         apiName: 'settings',

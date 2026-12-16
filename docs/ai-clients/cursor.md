@@ -8,7 +8,9 @@ Install the KooyaHQ CLI and configure its local profile on the same operating sy
 kooyahq mcp install --client cursor
 ```
 
-The installer writes the absolute Node.js executable and KooyaHQ MCP script to `~/.cursor/mcp.json`, preserves other MCP servers, and never copies credentials into that file. Restart Cursor desktop after the command succeeds.
+The installer writes the absolute Node.js executable and KooyaHQ MCP script to `~/.cursor/mcp.json`, preserves other MCP servers, installs the bundled skill to `~/.agents/skills/kooyahq-cli`, and never copies credentials into configuration. Cursor, Gemini CLI, and local Grok Build use this shared user-level skill path. Restart Cursor desktop after the command succeeds.
+
+If another `kooyahq-cli` skill directory already exists under `~/.cursor/skills`, the installer and doctor stop and report the duplicate. Review it before removing or merging anything.
 
 ## Verify
 
@@ -19,6 +21,7 @@ cursor-agent mcp list-tools kooyahq
 ```
 
 The expected tools are `kooyahq_status`, `kooyahq_discover`, and `kooyahq_call`. The online check verifies the profile without printing its secret.
+Check the Cursor skill list for `kooyahq-cli` and confirm its `VERSION` matches `kooyahq --version`.
 
 ## Use safely
 
