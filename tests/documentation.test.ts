@@ -178,7 +178,7 @@ test('board JSON skill mirrors the backend column and settings contracts', () =>
     items: {
       type: 'object',
       additionalProperties: false,
-      required: ['id', 'name', 'order', 'isDoneColumn'],
+      required: ['id', 'name', 'order'],
       properties: {
         id: { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9_-]*$', maxLength: 100 },
         name: { type: 'string', minLength: 1, maxLength: 100 },
@@ -189,14 +189,10 @@ test('board JSON skill mirrors the backend column and settings contracts', () =>
       },
     },
   });
-  assert.deepEqual(JSON.parse(columns?.example ?? 'null'), [{
-    id: 'backlog',
-    name: 'Backlog',
-    order: 0,
-    hexColor: '#64748b',
-    wipLimit: 10,
-    isDoneColumn: false,
-  }]);
+  assert.deepEqual(JSON.parse(columns?.example ?? 'null'), [
+    { id: 'ready', name: 'Ready', order: 1, hexColor: '#3B82F6' },
+    { id: 'done', name: 'Done', order: 8, hexColor: '#22C55E' },
+  ]);
   assert.deepEqual(settings?.jsonSchema, {
     type: 'object',
     additionalProperties: false,

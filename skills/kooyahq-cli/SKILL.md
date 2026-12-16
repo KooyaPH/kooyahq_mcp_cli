@@ -1,64 +1,151 @@
 ---
 name: kooyahq-cli
-description: Track authorized project work on an existing KooyaHQ board and attribute work to an already-running matching timer. Other CLI domains are reference capabilities only; never automate KooyaHQ chat.
+description: Track authorized project work on an exact existing KooyaHQ board and attribute work to an already-running matching timer. Other CLI domains are reference capabilities only; never automate KooyaHQ chat.
 ---
 
 # KooyaHQ work tracking
 
-Use this skill when the user asks an agent to track work in KooyaHQ through `kooyahq` or the local MCP tools. Track only the requested task. Do not create, rename, reorder, or delete boards or columns. Never automate KooyaHQ chat: do not read, send, or modify chat messages, and do not use chat as a task-tracking fallback. The CLI exposes other areas such as projects, users, analytics, notifications, and posts; this skill does not authorize automating them.
+Use this skill for proactive work tracking through the Legacy `kooyahq` CLI or
+its local MCP. Track only the task being worked on. Discover command contracts
+from the installed CLI/MCP instead of asking the user to supply commands or
+flags one at a time.
 
-## Required project and board gates
+The CLI also exposes projects, boards, tickets, time tracking, analytics, users,
+notifications, events, announcements, presence locations, settings,
+documentation, KooyaPedia, posts, AI News, chat, and meet. These are capability
+references only for this skill. Automate board/ticket tracking and matching
+timer attribution only. Never read, send, or modify KooyaHQ chat messages, and
+never use chat as a task-reporting fallback.
 
-Before ticket work:
+## Exact project and board gates
 
-1. Call `kooyahq_discover` for the commands you need. Read the live project catalog with `kooyahq projects list --all --output json` and identify the exact project display name from the current work context. Do not infer a project from a repository path, ticket title, board name, or similar-looking text.
-2. List every visible board with `kooyahq boards list --all --output json`. Select a board only when its name exactly equals the exact project display name or the exact current task title. Do not use search similarity, prefixes, aliases, or a board that merely looks related. If no exact board exists, make no ticket changes. Do not create a board. Timer attribution is evaluated separately below.
-3. If more than one board exactly matches those names, or the returned board metadata identifies a different project, stop and report the ambiguity. Keep the selected board's exact ID or key and read its columns with `kooyahq boards columns list --board-id <exact-board-id> --output json` before choosing a status.
+Before ticket or timer mutations:
 
-If no exact project display name matches the current work, make no ticket or timer changes. Do not create a project to bypass this gate. If the CLI cannot establish a required project, board, ticket, column, or timer identity, stop without guessing. A board ambiguity blocks ticket changes; it does not change the separate timer checks below.
+1. Discover the needed commands with `kooyahq_discover` or `kooyahq --skill ...`.
+2. Read `kooyahq projects list --all --output json`. Resolve the work to one
+   exact live project display name. Do not infer it from a repository path,
+   branch, task title, board name, or similar-looking text.
+   Never create projects or boards.
+3. Read `kooyahq boards list --all --output json`. Select a board only when its
+   name exactly matches that project display name or the exact current task
+   title. Do not use fuzzy search, prefixes, aliases, or a related-looking
+   board. Never create a board to bypass this gate.
+4. If no exact project exists, make no ticket or timer changes. If the project
+   exists but no exact board exists, skip all board/ticket actions and evaluate
+   a matching running timer independently. If multiple boards match, or their
+   metadata conflicts with the intended work, stop and report the ambiguity.
+5. Retain exact board, ticket, column, and timer IDs or keys from live reads.
+   Read the selected board's columns before choosing a status.
 
-## Ticket deduplication and lifecycle
+An exact board without an exact project does not authorize work mutations. If a
+required identity is missing or uncertain, stop without guessing.
 
-Read the selected board's tickets across all pages. Search both active and archived tickets (`--archived false` and `--archived true`) before creating anything. A duplicate is an exact title match on the exact selected board for the same work item. If exactly one ticket matches, update that ticket as needed; do not create another. If multiple tickets match, stop and report their IDs or keys. If a matching ticket is archived, do not create a replacement; unarchive it only when the current request clearly resumes that task. Hard-deleted tickets are not visible in ordinary lists, so if the user says a matching task was deleted or asks you to reconcile deleted history, stop and report that the CLI cannot verify that history.
+## Board and ticket workflow
 
-Use these exact nine columns in this order, matching each existing column name and then using its exact column ID:
+On an exact board, read tickets across every page, checking both
+`--archived false` and `--archived true` before creating anything. Reuse one
+exact-title ticket for the same work item; update it instead of creating a
+duplicate. If multiple exact matches exist, stop and report them. Do not create
+a replacement for an archived match; unarchive it only when the user clearly
+resumes that task.
+
+Use these approved columns, in this exact order, and move the ticket directly
+to the stage that reflects current reality:
 
 1. `Draft` — work is being defined.
-2. `Backlog` — work is accepted but not yet ready to start.
-3. `Ready` — scope and acceptance are clear, and work can start.
-4. `In Progress` — an agent or person is actively doing the work.
-5. `On Hold` — work is waiting on a dependency or response.
-6. `Blocked` — a concrete blocker prevents progress.
-7. `Testing` — implementation is complete and verification is underway.
-8. `Ready for Review` — work and verification are complete and the agent is handing it off. This is the final state for an agent handoff and the second-to-last column.
-9. `Done` — use only after the user or an authorized owner accepts the handoff. This is the last column.
+2. `Ready` — scope and acceptance are clear and work can start.
+3. `In Progress` — work is active.
+4. `Paused / Waiting` — work is waiting on a dependency or response.
+5. `Blocked` — a concrete blocker prevents progress.
+6. `Testing` — implementation is complete and verification is underway.
+7. `Canceled` — the user explicitly canceled the work.
+8. `Ready for Review` — work and verification are complete and this is the
+   agent's handoff. This is second-to-last and the final state for an agent
+   handoff.
+9. `Done` — use only after the user or an authorized owner accepts the handoff.
 
-Set the ticket directly to the column that reflects the work's current reality. Do not move it through intermediate columns or create artificial transitions. Do not mark an agent's work `Done` merely because implementation or tests finished. The agent's final ticket state is `Ready for Review`; move to `Done` only after acceptance. If the board lacks the exact needed column, do not substitute a nearby status or alter the board; report the missing column.
+The approved label colors are:
 
-Cancellation is an archive action, not a board column. Only archive a ticket when the user explicitly cancels the task. Use the existing `tickets archive` action with the exact ticket selector and the normal dry-run/readback checks. Add a factual cancellation comment only when the user supplied a reason; quote or summarize only that reason, and never invent one.
+| Column | Color | Hex |
+| --- | --- | --- |
+| Draft | Slate gray | `#94A3B8` |
+| Ready | Blue | `#3B82F6` |
+| In Progress | Indigo | `#6366F1` |
+| Paused / Waiting | Orange | `#F97316` |
+| Blocked | Red | `#EF4444` |
+| Testing | Amber | `#F59E0B` |
+| Canceled | Slate | `#64748B` |
+| Ready for Review | Purple | `#A855F7` |
+| Done | Green | `#22C55E` |
 
-Before creating or changing a ticket, compare the ticket's current fields and column ID with the intended values. Make no-op updates or moves only when a value actually needs to change. For each mutation, use `--dry-run` first with the CLI, or `dryRun: true` and `confirm: true` in `kooyahq_call`; verify the exact project, board, ticket, and column IDs in the preview, then execute the same request with `confirm: true`. Routine task tracking requested by the user does not need a second confirmation prompt. Read the ticket back after every create, update, unarchive, or move and confirm its board, fields, and exact column ID.
+Do not move tickets through artificial intermediate states. Do not mark work
+`Done` merely because implementation or tests finished. For an explicit
+cancellation, move to `Canceled` and apply the authorized archive action; never
+restore a deleted or previously archived record without an explicit request.
 
-Use exact selectors (`board-id` or `board-key`, `ticket-id` or `ticket-key`, and `column-id`) from live responses. Never send a column name where an ID is required. If you add a comment, list existing comments first and do not add the same exact comment twice. Keep comments factual: summarize new progress, verification, blockers, or the review handoff. On the final move to `Ready for Review`, add a concise review comment only if that information is not already present. After posting, list comments again and verify that the exact comment appears once. Do not post secrets or raw customer data.
+This skill is for ticket tracking, not board-schema migration. Do not create,
+rename, reorder, delete, or recolor boards or columns during routine work
+tracking. The table is the reference palette for an explicitly authorized
+migration or board-admin task only. If a needed column is missing, report it and
+stop ticket mutations. Never change column colors as part of routine ticket
+tracking.
+
+Before changing a ticket, compare its current fields and column ID with the
+intended values and avoid no-op updates. Add a concise factual comment only when
+it records meaningful progress, a blocker, verification, cancellation reason
+provided by the user, or review handoff. Read existing comments first and do not
+post the same comment twice. On the final move to `Ready for Review`, add a
+review comment only if that information is not already present. Read every
+created or changed ticket back and verify its board, fields, and exact column
+ID.
+
+Soft-deleted tickets and boards are not visible through ordinary CLI list
+commands. Never claim a migration or reconciliation covers those records. If
+the user asks to reconcile deleted history, stop and use the separately
+authorized all-retained migration path; do not access the database directly.
 
 ## Running timer attribution
 
-Timer attribution is independent of ticket creation and status. Never start, stop, pause, resume, or change a timer's duration as part of task tracking.
+Timer attribution is independent of board availability. Read
+`kooyahq auth whoami --output json` and
+`kooyahq time timers list --status running --all --output json`. Add attribution
+only when exactly one timer is proven to belong to the authenticated user, has
+status exactly `running`, and contains the exact project display name selected
+above. If there is no matching timer, do not mutate a timer. If more than one
+matches, or ownership, status, or project cannot be verified, leave timers
+untouched and report why.
 
-Read `kooyahq auth whoami --output json` and `kooyahq time timers list --status running --all --output json`. Add a task only when the timer response proves all of the following: the timer belongs to the authenticated user, its status is exactly `running`, and its project list contains the exact project display name selected above. Use the exact timer ID. If no timer matches, do not call any timer mutation. If multiple timers match, or ownership, status, or project cannot be verified, leave timers untouched and report why.
+If the matching timer already attributes the exact current task, do nothing.
+Otherwise use only `time timers add-task` with the exact timer ID and task text.
+This finalizes attribution for the previous task and starts a new
+task-attribution segment while the same overall timer keeps running. It must
+not pause, stop, or reset the timer, or change its total elapsed time. Read the
+same timer back and verify its owner, project, status, ID, unchanged start time,
+and preserved accumulated elapsed time. Do not start, pause, resume, stop, or
+change timer duration as part of routine tracking. Do not create manual time
+entries. When no timer is running, continue with the exact board if one exists
+and make no timer change.
 
-If the matching running timer already shows the exact current task, do nothing. Otherwise, use only `time timers add-task` to add the task attribution. This records a task boundary while the timer continues; it must not restart the timer or reset its start time or accumulated elapsed time. Read the same timer back and verify its ID, owner, project, running status, and unchanged start time. Do not use any timer command when there is no verified match.
+## CLI and MCP mutation safety
 
-## MCP use and verification
+Use the exact command contract and selectors from discovery. For MCP mutations,
+send the exact live project display name as top-level `project`, set
+`confirm: true`, and first use `dryRun: true`. Inspect the preview, execute the
+same request, then read back the changed resource. For direct CLI mutations,
+use the matching `--dry-run` preview and then execute the same exact command.
+Routine tracking requested by the user does not need a second confirmation
+prompt. Ask only if identity is ambiguous or the requested action exceeds this
+authorization. Never edit MongoDB or another datastore directly.
 
-Call `kooyahq_discover` before relying on a command contract. Use `kooyahq_call` with the exact discovered command. Every MCP mutation must include the exact live project display name in the top-level `project` field, `confirm: true`, and an initial `dryRun: true`; inspect the preview, execute the same request, and read back the affected resource. Direct CLI mutations use the matching `--dry-run` preview followed by the same exact command without `--dry-run`.
-
-If a readback does not show the intended ticket, project, board, column, comment, or timer state, stop and report what differs. Do not retry a non-idempotent create or comment until you have read again and confirmed it did not succeed.
-
-## Other KooyaHQ capabilities
-
-The CLI and MCP also expose boards, projects, chats, tickets, time tracking, users, analytics, notifications, and other operations. Treat areas outside the ticket and timer procedures above as capability references only. Never call chat commands or send chat messages.
+If a readback does not prove the intended state, stop and report the difference.
+Before retrying a non-idempotent create or comment, read again and confirm it
+did not succeed.
 
 ## MCP startup
 
-The local stdio MCP server uses the credential profile saved by `kooyahq configure`. Codex may show `Auth: Unsupported`; that is expected because MCP-level OAuth is not used. `Tools: none`, `No such file or directory`, or an incomplete startup warning is a real startup failure. Run the matching `kooyahq mcp doctor --client <client>` and `kooyahq mcp install --client <client>`, then restart the client and open a new session.
+The local stdio MCP server uses the profile saved by `kooyahq configure`.
+Codex may show `Auth: Unsupported`; that alone is expected. `Tools: none`, a
+missing executable, or an incomplete startup warning is a real failure. Run
+`kooyahq mcp doctor --client <client>` and
+`kooyahq mcp install --client <client>`, then restart the client and open a
+fresh session.

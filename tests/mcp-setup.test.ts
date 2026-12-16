@@ -353,11 +353,11 @@ test('packaged skill makes the live project catalog a hard gate for mutations', 
   const skill = await readFile(join(skillRoot, 'kooyahq-cli', 'SKILL.md'), 'utf8');
   const mcpGuide = await readFile(join(packageRoot, 'docs', 'codex-mcp.md'), 'utf8');
   const readme = await readFile(join(packageRoot, 'README.md'), 'utf8');
-  assert.match(skill, /## Required project and board gates/);
-  assert.match(skill, /Read the live project catalog with `kooyahq projects list --all --output json`/);
-  assert.match(skill, /If no exact project display name matches the current work, make no ticket or timer changes/);
-  assert.match(skill, /exact live project display name in the top-level `project` field/i);
-  assert.match(skill, /Do not create a project to bypass this gate/i);
+  assert.match(skill, /## Exact project and board gates/);
+  assert.match(skill, /Read `kooyahq projects list --all --output json`/);
+  assert.match(skill, /If no exact project exists, make no ticket or timer changes/);
+  assert.match(skill, /exact live project display name as top-level `project`/i);
+  assert.match(skill, /Never create projects or boards/);
   assert.match(mcpGuide, /## Company-internal project gate/);
   assert.match(mcpGuide, /`projects create`.*unavailable/i);
   assert.match(readme, /## Company-internal project gate/);

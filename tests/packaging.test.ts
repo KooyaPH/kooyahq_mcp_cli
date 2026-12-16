@@ -30,9 +30,9 @@ function workflowJob(name: string): string {
 }
 
 test('GitHub installs use committed dist files without compiling TypeScript', () => {
-  assert.equal(packageJson.version, '0.3.3');
-  assert.equal(packageLock.version, '0.3.3');
-  assert.equal(packageLock.packages?.['']?.version, '0.3.3');
+  assert.equal(packageJson.version, '0.3.4');
+  assert.equal(packageLock.version, '0.3.4');
+  assert.equal(packageLock.packages?.['']?.version, '0.3.4');
   assert.equal(packageJson.bin?.kooyahq, 'dist/bin/kooyahq.js');
   assert.equal(packageJson.bin?.['kooyahq-mcp'], 'dist/bin/kooyahq-mcp.js');
   assert.equal(packageLock.packages?.['']?.bin?.['kooyahq-mcp'], 'dist/bin/kooyahq-mcp.js');
@@ -70,50 +70,62 @@ test('package includes focused MCP manuals and the shared Codex and Claude Code 
     packageJson.version,
   );
   assert.match(skill, /discover/i);
-  assert.match(skill, /exact selector/i);
+  assert.match(skill, /exact current task\s+title/i);
   assert.match(skill, /dry.?run/i);
   assert.match(skill, /confirm:\s*true/i);
-  assert.match(skill, /read the ticket back after every create/i);
+  assert.match(skill, /Read every\s+created or changed ticket back and verify/is);
   assert.match(skill, /project display name/i);
-  assert.match(skill, /exactly equals the exact project display name or the exact current task title/i);
-  assert.match(skill, /active and archived tickets/i);
-  assert.match(skill, /exact column ID/i);
+  assert.match(skill, /name exactly matches that project display name or the exact current task\s+title/i);
+  assert.match(skill, /checking both\s+`--archived false` and `--archived true`/i);
+  assert.match(skill, /Retain exact board, ticket, column, and timer IDs/i);
   assert.match(
     skill,
-    /1\. `Draft`[\s\S]*2\. `Backlog`[\s\S]*3\. `Ready`[\s\S]*4\. `In Progress`[\s\S]*5\. `On Hold`[\s\S]*6\. `Blocked`[\s\S]*7\. `Testing`[\s\S]*8\. `Ready for Review`[\s\S]*9\. `Done`/,
+    /1\. `Draft`[\s\S]*2\. `Ready`[\s\S]*3\. `In Progress`[\s\S]*4\. `Paused \/ Waiting`[\s\S]*5\. `Blocked`[\s\S]*6\. `Testing`[\s\S]*7\. `Canceled`[\s\S]*8\. `Ready for Review`[\s\S]*9\. `Done`/,
   );
-  assert.match(skill, /Set the ticket directly to the column that reflects the work's current reality/i);
-  assert.match(skill, /Cancellation is an archive action, not a board column/i);
-  assert.match(skill, /only when the user supplied a reason/i);
-  assert.doesNotMatch(skill, /`Canceled` —|Do not skip stages/);
-  assert.match(skill, /Ready for Review.*second-to-last column/is);
+  assert.match(skill, /move the ticket directly\s+to the stage that reflects current reality/i);
+  assert.match(skill, /Never create projects or boards/);
+  assert.match(skill, /authorized archive action/i);
+  assert.match(skill, /Ready for Review[\s\S]*second-to-last/i);
   assert.match(skill, /Done.*only after the user or an authorized owner accepts/is);
-  assert.match(skill, /timer belongs to the authenticated user/i);
-  assert.match(skill, /status is exactly `running`/i);
-  assert.match(skill, /unchanged start time/i);
+  assert.match(skill, /timer is proven to belong to the authenticated user/i);
+  assert.match(skill, /status exactly `running`/i);
+  assert.match(skill, /finalizes attribution for the previous task and starts a new\s+task-attribution segment while the same overall timer keeps running/i);
+  assert.match(skill, /must\s+not pause, stop, or reset the timer, or change its total elapsed time/i);
+  assert.match(skill, /unchanged start\s+time/i);
   assert.match(skill, /Never automate KooyaHQ chat/i);
-  assert.match(skill, /do not create another/i);
+  assert.match(skill, /Do not create\s+a replacement for an archived match/i);
   assert.match(skill, /Auth:\s*Unsupported/i);
   assert.match(skill, /Tools:\s*none/i);
   const coworkerPrompt = readFileSync('docs/ai-clients/legacy-kooyahq-install-prompt.md', 'utf8');
-  assert.match(coworkerPrompt, /v0\.3\.3/);
+  assert.match(coworkerPrompt, /v0\.3\.4/);
   assert.match(coworkerPrompt, /Claude Code/);
   assert.match(coworkerPrompt, /Codex/);
-  assert.match(coworkerPrompt, /Never automate KooyaHQ chat/i);
+  assert.match(coworkerPrompt, /automate KooyaHQ chat or use it for progress reporting/i);
   assert.match(coworkerPrompt, /Ready for Review/);
-  assert.match(coworkerPrompt, /Draft, Backlog, Ready, In Progress, On Hold, Blocked, Testing, Ready for Review, and Done/);
-  assert.match(coworkerPrompt, /archive its ticket; add a factual comment only if I supplied a reason/i);
-  assert.match(coworkerPrompt, /npm install -g --install-links=true --ignore-scripts .*#v0\.3\.3/);
+  assert.match(coworkerPrompt, /Draft, Ready, In Progress, Paused \/ Waiting, Blocked, Testing,/);
+  assert.match(coworkerPrompt, /Canceled, Ready for Review, Done\. Ready for Review is the agent handoff/);
+  assert.match(coworkerPrompt, /npm pack --dry-run --json --ignore-scripts/);
+  assert.match(coworkerPrompt, /skills\/kooyahq-cli\/SKILL\.md/);
+  assert.match(coworkerPrompt, /skills\/kooyahq-cli\/VERSION/);
+  assert.match(coworkerPrompt, /Get-Command -All kooyahq/);
+  assert.match(coworkerPrompt, /releases\/latest/);
+  assert.match(coworkerPrompt, /published New Console CLI v0\.6\.0/);
+  assert.match(coworkerPrompt, /do not co-install them in\s+one user profile/i);
   assert.doesNotMatch(coworkerPrompt, /npm uninstall -g kooyahq-cli/);
   assert.match(coworkerPrompt, /~\/\.codex\/AGENTS\.md/);
   assert.match(coworkerPrompt, /~\/\.claude\/CLAUDE\.md/);
-  assert.match(coworkerPrompt, /preserving existing content/i);
+  assert.match(coworkerPrompt, /preserving existing\s+content/i);
   assert.match(coworkerPrompt, /do not edit every repository/i);
-  assert.match(coworkerPrompt, /all projects and repositories/i);
-  assert.match(coworkerPrompt, /boards, tickets, time tracking, chats, projects, users, analytics, and notifications/i);
-  assert.match(coworkerPrompt, /automate only exact-project and exact-board ticket tracking plus task attribution to a matching owned running timer/i);
-  assert.match(coworkerPrompt, /During this installation, do not send KooyaHQ chat messages or publish anything/i);
-  assert.match(coworkerPrompt, /For later work, use ticket comments only as governed by the installed skill/i);
+  assert.match(coworkerPrompt, /one global instruction\/memory for all\s+projects/i);
+  assert.match(coworkerPrompt, /projects, boards, tickets, time tracking/i);
+  assert.match(coworkerPrompt, /analytics, users, notifications/i);
+  assert.match(coworkerPrompt, /exact-project\/exact-board/);
+  assert.match(coworkerPrompt, /ticket tracking and task attribution to a matching running timer/i);
+  assert.match(coworkerPrompt, /During setup, do not send chat messages or publish\s+anything/i);
+  assert.match(coworkerPrompt, /Keep comments factual, concise, and non-duplicated/i);
+  assert.match(coworkerPrompt, /automate KooyaHQ chat or use it for progress reporting/i);
+  assert.match(coworkerPrompt, /Ready for Review is the agent handoff state[\s\S]*second-to-last/i);
+  assert.match(coworkerPrompt, /Timer attribution is independent of board availability/i);
   assert.doesNotMatch(coworkerPrompt, /Do not send messages or publish anything externally/i);
 });
 
@@ -130,7 +142,8 @@ test('README documents deterministic Codex setup and startup recovery', () => {
 });
 
 test('README documents global GitHub install and configuration steps', () => {
-  assert.match(readme, /npm install -g --install-links=true --ignore-scripts git\+https:\/\/github\.com\/KooyaPH\/kooyahq_mcp_cli\.git#v0\.3\.3/);
+  assert.match(readme, /npm install -g --install-links=true --ignore-scripts git\+https:\/\/github\.com\/KooyaPH\/kooyahq_mcp_cli\.git#v0\.3\.4/);
+  assert.match(readme, /published New Console CLI v0\.6\.0.*share.*commands.*MCP name.*skill/is);
   assert.match(readme, /npm uninstall -g kooyahq-cli/);
   assert.match(readme, /hash -r/);
   assert.match(readme, /tsc: not found/);
@@ -168,7 +181,7 @@ test('installation guides cover CLI and Codex MCP setup on Linux, macOS, and Win
     assert.match(guide, /## macOS/);
     assert.match(guide, /## Windows/);
     assert.match(guide, /## Update/);
-    assert.match(guide, /npm install -g --install-links=true --ignore-scripts git\+https:\/\/github\.com\/KooyaPH\/kooyahq_mcp_cli\.git#v0\.3\.3/);
+    assert.match(guide, /npm install -g --install-links=true --ignore-scripts git\+https:\/\/github\.com\/KooyaPH\/kooyahq_mcp_cli\.git#v0\.3\.4/);
     assert.match(guide, /kooyahq configure/);
     assert.match(guide, /kooyahq auth whoami --output json/);
     assert.match(guide, /kooyahq mcp install --client codex/);
@@ -295,9 +308,10 @@ test('CI and release jobs use GitHub-hosted Linux runners and release from main'
   assert.match(gitInstallSmoke, /git\+file:/);
 });
 
-test('legacy install instructions keep the in-development New CLI out of scope', () => {
-  assert.match(legacyInstallPrompt, /New KooyaHQ CLI\/MCP is still under development/);
-  assert.match(legacyInstallPrompt, /do not install both CLIs into the same user profile/i);
-  assert.match(legacyInstallPrompt, /MCP name `kooyahq`/);
-  assert.doesNotMatch(legacyInstallPrompt, /New Console CLI v0\.6\.0 is published/);
+test('legacy install instructions preserve the published New CLI namespace collision warning', () => {
+  assert.match(legacyInstallPrompt, /published New Console CLI v0\.6\.0/);
+  assert.match(legacyInstallPrompt, /do not co-install them in\s+one user profile/i);
+  assert.match(legacyInstallPrompt, /MCP registration name `kooyahq`/);
+  assert.match(legacyInstallPrompt, /`~\/\.kooyahq`/);
+  assert.match(legacyInstallPrompt, /`KOOYAHQ_\*`/);
 });

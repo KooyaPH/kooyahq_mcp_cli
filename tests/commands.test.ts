@@ -344,6 +344,67 @@ test('enforces and maps the board create/update contracts', () => {
   ]).body, { defaultView: 'list', showSwimlanes: true });
 });
 
+test('only exact Done columns are complete across board create, update, add, and rename', () => {
+  const created = buildRequest(commandCatalog, [
+    'boards', 'create', '--name', 'Delivery', '--type', 'kanban',
+    '--columns-json', '[{"id":"draft","name":"Draft","order":0,"isDoneColumn":true},{"id":"ready","name":"Ready","order":1,"isDoneColumn":true},{"id":"done","name":"Done","order":8},{"id":"lower","name":"done","order":9,"isDoneColumn":true},{"id":"done-false","name":"Done","order":10,"isDoneColumn":false}]',
+  ]);
+  assert.deepEqual(created.body?.columns, [
+    { id: 'draft', name: 'Draft', order: 0, isDoneColumn: false },
+    { id: 'ready', name: 'Ready', order: 1, isDoneColumn: false },
+    { id: 'done', name: 'Done', order: 8, isDoneColumn: true },
+    { id: 'lower', name: 'done', order: 9, isDoneColumn: false },
+    { id: 'done-false', name: 'Done', order: 10, isDoneColumn: true },
+  ]);
+
+  const updated = buildRequest(commandCatalog, [
+    'boards', 'update', '507f1f77bcf86cd799439011',
+    '--columns-json', '[{"id":"draft","name":"Draft","order":0,"isDoneColumn":true},{"id":"done","name":"Done","order":8}]',
+  ]);
+  assert.deepEqual(updated.body?.columns, [
+    { id: 'draft', name: 'Draft', order: 0, isDoneColumn: false },
+    { id: 'done', name: 'Done', order: 8, isDoneColumn: true },
+  ]);
+
+  const addedDone = buildRequest(commandCatalog, [
+    'boards', 'columns', 'add', '--board-id', '507f1f77bcf86cd799439011', '--name', 'Done',
+  ]);
+  assert.deepEqual(addedDone.body, { name: 'Done', isDone: true });
+  const addedDoneExplicitFalse = buildRequest(commandCatalog, [
+    'boards', 'columns', 'add', '--board-id', '507f1f77bcf86cd799439011', '--name', 'Done', '--done', 'false',
+  ]);
+  assert.deepEqual(addedDoneExplicitFalse.body, { name: 'Done', isDone: true });
+
+  const addedReady = buildRequest(commandCatalog, [
+    'boards', 'columns', 'add', '--board-id', '507f1f77bcf86cd799439011', '--name', 'Ready', '--done', 'true',
+  ]);
+  assert.deepEqual(addedReady.body, { name: 'Ready', isDone: false });
+
+  const renamedReady = buildRequest(commandCatalog, [
+    'boards', 'columns', 'update', '--board-id', '507f1f77bcf86cd799439011', '--column-id', 'column-ready',
+    '--name', 'Ready', '--done', 'true',
+  ]);
+  assert.deepEqual(renamedReady.body, { name: 'Ready', isDone: false });
+
+  const renamedDone = buildRequest(commandCatalog, [
+    'boards', 'columns', 'update', '--board-id', '507f1f77bcf86cd799439011', '--column-id', 'column-ready',
+    '--name', 'Done',
+  ]);
+  assert.deepEqual(renamedDone.body, { name: 'Done', isDone: true });
+  const renamedDoneExplicitFalse = buildRequest(commandCatalog, [
+    'boards', 'columns', 'update', '--board-id', '507f1f77bcf86cd799439011', '--column-id', 'column-ready',
+    '--name', 'Done', '--done', 'false',
+  ]);
+  assert.deepEqual(renamedDoneExplicitFalse.body, { name: 'Done', isDone: true });
+
+  for (const value of ['true', 'false']) {
+    assert.throws(() => buildRequest(commandCatalog, [
+      'boards', 'columns', 'update', '--board-id', '507f1f77bcf86cd799439011', '--column-id', 'column-done',
+      '--done', value,
+    ]), /Include --name when changing column completion/);
+  }
+});
+
 test('maps board workflow commands with explicit selectors and semantic mutations', () => {
   assert.deepEqual(buildRequest(commandCatalog, [
     'boards', 'activities', 'list', '--board-key', 'OPS', '--page', '2',

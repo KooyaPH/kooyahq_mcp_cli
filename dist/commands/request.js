@@ -1,4 +1,5 @@
 import { ValidationError } from '../core/errors.js';
+import { normalizeBoardColumnCompletion } from './boards/completion.js';
 export function buildRequest(catalog, argv) {
     const command = findCommand(catalog, argv);
     const commandTokenCount = command.name.split(' ').length;
@@ -113,6 +114,7 @@ export function buildRequest(catalog, argv) {
         return value === undefined ? [] : [[apiName, value]];
     }));
     const body = { ...command.staticBody, ...positionalBody, ...providedBody };
+    normalizeBoardColumnCompletion(command.name, body);
     if (command.requireBody && Object.keys(providedBody).length === 0) {
         throw new ValidationError(`${command.name} requires at least one data option.`);
     }
