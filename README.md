@@ -778,11 +778,11 @@ npm run typecheck
 npm audit --omit=dev
 ```
 
-Pull requests do not need to commit a regenerated `dist/`. Required CI verifies Node.js 18, 20, 22, and 24 on the organization's approved self-hosted Linux runners, builds `dist/` from source, smoke-tests the MCP handshake, packs and installs the built artifact, and performs a local Git global installation into an isolated prefix. Workflow jobs use the existing self-hosted runner pool with the approved light, mid, and heavy labels. Merging a version change to `main` creates a GitHub tag and release; the package is not published to npm.
+Pull requests do not need to commit a regenerated `dist/`. Required CI verifies Node.js 18, 20, 22, and 24 on GitHub-hosted Ubuntu 24.04 runners, builds `dist/` from source, smoke-tests the MCP handshake, packs and installs the built artifact, and performs a local Git global installation into an isolated prefix. This standalone CLI/MCP repository uses GitHub-hosted Actions; KooyaHQ application workflows follow their separate runner policy. Merging a version change to `main` creates a GitHub tag and release; the package is not published to npm.
 
 ### Release flow
 
-After the required checks pass on a push to `main`, the `auto_release` job on the existing Linux `heavy-runner`:
+After the required checks pass on a push to `main`, the `auto_release` job on GitHub-hosted Ubuntu 24.04:
 
 1. Builds `dist/` and, if it changed, commits it back to `main` as `github-actions[bot]` with `chore: regenerate dist [skip ci]`.
 2. Verifies the committed `dist/` (`node scripts/verify-dist.mjs`) and smoke-tests a Git global installation of that exact commit.
