@@ -66,7 +66,7 @@ kooyahq update           # confirm, then reinstall the latest release
 kooyahq update --yes     # reinstall without the confirmation prompt
 ```
 
-`kooyahq update` reads the latest release tag from GitHub, and when it is newer than the installed version runs the manual upgrade sequence below with that tag. If the Codex or Claude Code `kooyahq-cli` skill is installed, it is refreshed too. There is no automatic background check.
+`kooyahq update` reads the latest release tag from GitHub, and when it is newer than the installed version runs the manual upgrade sequence below with that tag. Any installed `kooyahq-cli` skills for Codex, Cursor, Claude Code, Gemini CLI, and Grok Build are refreshed too. There is no automatic background check.
 
 Version 0.2.0 has no `update` command, so 0.2.0 users must reinstall once manually with the commands below.
 
@@ -86,7 +86,7 @@ codex mcp remove kooyahq
 npm uninstall -g kooyahq-cli
 ```
 
-Also remove the installed `kooyahq-cli` skill directory for each client you use: `${CODEX_HOME}/skills/kooyahq-cli` when `CODEX_HOME` is set, otherwise `~/.codex/skills/kooyahq-cli`; Claude Code uses `~/.claude/skills/kooyahq-cli`. This leaves other skills unchanged.
+Also remove only the installed `kooyahq-cli` skill directory for each client you use: `${CODEX_HOME}/skills/kooyahq-cli` or `~/.codex/skills/kooyahq-cli`, `~/.claude/skills/kooyahq-cli`, and the shared `~/.agents/skills/kooyahq-cli` used by Cursor, Gemini CLI, and local Grok Build. This leaves other skills unchanged.
 
 ## Configure
 
@@ -156,9 +156,10 @@ The local MCP server runs only on the same computer as the client. This is the s
 | Client | Setup | Verification |
 | --- | --- | --- |
 | Codex | `kooyahq mcp install --client codex` | `kooyahq mcp doctor --client codex --online` |
-| Cursor desktop or Cursor Agent | `kooyahq mcp install --client cursor` on that client's OS | `kooyahq mcp doctor --client cursor --online`; Cursor Agent also supports `cursor-agent mcp list` |
+| Cursor desktop or Cursor Agent | `kooyahq mcp install --client cursor` on that client's OS; also installs the shared bundled skill | `kooyahq mcp doctor --client cursor --online`; Cursor Agent also supports `cursor-agent mcp list` |
 | Claude Code | `kooyahq mcp install --client claude` (also installs `~/.claude/skills/kooyahq-cli`) | `claude mcp get kooyahq`, check the skill `VERSION`, and `/mcp` in Claude Code (the CLI doctor cannot prove the exact registration from text output) |
-| Gemini CLI | `kooyahq mcp install --client gemini` | `kooyahq mcp doctor --client gemini --online` |
+| Gemini CLI | `kooyahq mcp install --client gemini`; also installs the shared bundled skill | `kooyahq mcp doctor --client gemini --online`; `/skills reload` and `/mcp list` |
+| Grok Build (local) | `kooyahq mcp install --client grok`; uses its Cursor-compatible MCP config and the shared user skill path | `kooyahq mcp doctor --client grok --online`; `grok mcp doctor kooyahq` |
 | Google Antigravity | `kooyahq mcp install --client antigravity` | `kooyahq mcp doctor --client antigravity --online` |
 | OpenClaw | `kooyahq mcp manual --client openclaw` | `openclaw mcp doctor kooyahq --probe` after reviewed manual registration |
 | Hermes Agent | `kooyahq mcp manual --client hermes` | `hermes mcp test kooyahq` after reviewed manual registration |
@@ -200,7 +201,7 @@ kooyahq mcp doctor --client codex
 kooyahq mcp doctor --client codex --online
 ```
 
-The Codex installer registers absolute Node.js and server-script paths and installs the packaged `kooyahq-cli` skill without changing other skills. Claude Code's installer installs that same skill under `~/.claude/skills/kooyahq-cli`. Restart the client after installation so it reloads the MCP server and skills. The default doctor is offline; `--online` additionally checks the authenticated KooyaHQ profile without printing credentials.
+The Codex installer registers absolute Node.js and server-script paths and installs the packaged `kooyahq-cli` skill without changing other skills. Claude Code's installer installs that same skill under `~/.claude/skills/kooyahq-cli`. Cursor, Gemini CLI, and local Grok Build share `~/.agents/skills/kooyahq-cli`; Cursor and Grok Build also share the `~/.cursor/mcp.json` server registration. Restart the client after installation so it reloads the MCP server and skills. The default doctor is offline; `--online` additionally checks the authenticated KooyaHQ profile without printing credentials.
 
 Do not copy a generic MCP entry that invokes the bare `kooyahq-mcp` command: shell lookup and npm shims can become stale. Use `kooyahq mcp install --client <client>` for supported automatic clients; it writes the exact absolute Node.js and server-script descriptor. For manual-only clients, run `kooyahq mcp manual --client <client>` and enter the emitted absolute descriptor after reviewing it.
 

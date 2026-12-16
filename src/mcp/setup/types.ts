@@ -25,6 +25,7 @@ export type McpClient =
   | 'cursor'
   | 'claude'
   | 'gemini'
+  | 'grok'
   | 'antigravity';
 
 export type ManualMcpClient = 'openclaw' | 'hermes';

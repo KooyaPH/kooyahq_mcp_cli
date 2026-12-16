@@ -46,7 +46,7 @@ test('GitHub installs use committed dist files without compiling TypeScript', ()
   assert.ok(existsSync('scripts/prepare-git-install.mjs'));
   const prepare = readFileSync('scripts/prepare-git-install.mjs', 'utf8');
   for (const module of [
-    'antigravity', 'claude', 'codex', 'cursor', 'gemini', 'hermes', 'index',
+    'antigravity', 'claude', 'codex', 'cursor', 'gemini', 'grok', 'hermes', 'index',
     'json-config', 'local-client', 'manual', 'openclaw', 'process', 'skill', 'types',
   ]) {
     assert.match(prepare, new RegExp(`dist/mcp/setup/${module}\\.js`));
@@ -100,33 +100,27 @@ test('package includes focused MCP manuals and the shared Codex and Claude Code 
   assert.match(coworkerPrompt, /v0\.3\.4/);
   assert.match(coworkerPrompt, /Claude Code/);
   assert.match(coworkerPrompt, /Codex/);
-  assert.match(coworkerPrompt, /automate KooyaHQ chat or use it for progress reporting/i);
+  assert.match(coworkerPrompt, /Cursor/);
+  assert.match(coworkerPrompt, /Gemini CLI/);
+  assert.match(coworkerPrompt, /Grok Build/);
+  assert.match(coworkerPrompt, /Never use chat or send progress reports/i);
   assert.match(coworkerPrompt, /Ready for Review/);
-  assert.match(coworkerPrompt, /Draft, Ready, In Progress, Paused \/ Waiting, Blocked, Testing,/);
-  assert.match(coworkerPrompt, /Canceled, Ready for Review, Done\. Ready for Review is the agent handoff/);
-  assert.match(coworkerPrompt, /npm pack --dry-run --json --ignore-scripts/);
-  assert.match(coworkerPrompt, /skills\/kooyahq-cli\/SKILL\.md/);
-  assert.match(coworkerPrompt, /skills\/kooyahq-cli\/VERSION/);
-  assert.match(coworkerPrompt, /Get-Command -All kooyahq/);
-  assert.match(coworkerPrompt, /releases\/latest/);
-  assert.match(coworkerPrompt, /published New Console CLI v0\.6\.0/);
-  assert.match(coworkerPrompt, /do not co-install them in\s+one user profile/i);
-  assert.doesNotMatch(coworkerPrompt, /npm uninstall -g kooyahq-cli/);
-  assert.match(coworkerPrompt, /~\/\.codex\/AGENTS\.md/);
-  assert.match(coworkerPrompt, /~\/\.claude\/CLAUDE\.md/);
-  assert.match(coworkerPrompt, /preserving existing\s+content/i);
+  assert.match(coworkerPrompt, /latest stable release at https:\/\/github\.com\/KooyaPH\/kooyahq_mcp_cli\/releases/i);
+  assert.match(coworkerPrompt, /tag, CLI, and bundled skill versions agree/i);
+  assert.match(coworkerPrompt, /Do not install or change the New CLI/i);
+  assert.match(coworkerPrompt, /kooyahq --version/);
+  assert.match(coworkerPrompt, /documented user-level instructions or memory/i);
+  assert.match(coworkerPrompt, /preserve all unrelated content and rules/i);
   assert.match(coworkerPrompt, /do not edit every repository/i);
-  assert.match(coworkerPrompt, /one global instruction\/memory for all\s+projects/i);
-  assert.match(coworkerPrompt, /projects, boards, tickets, time tracking/i);
-  assert.match(coworkerPrompt, /analytics, users, notifications/i);
-  assert.match(coworkerPrompt, /exact-project\/exact-board/);
-  assert.match(coworkerPrompt, /ticket tracking and task attribution to a matching running timer/i);
-  assert.match(coworkerPrompt, /During setup, do not send chat messages or publish\s+anything/i);
-  assert.match(coworkerPrompt, /Keep comments factual, concise, and non-duplicated/i);
-  assert.match(coworkerPrompt, /automate KooyaHQ chat or use it for progress reporting/i);
-  assert.match(coworkerPrompt, /Ready for Review is the agent handoff state[\s\S]*second-to-last/i);
-  assert.match(coworkerPrompt, /Timer attribution is independent of board availability/i);
-  assert.doesNotMatch(coworkerPrompt, /Do not send messages or publish anything externally/i);
+  assert.match(coworkerPrompt, /exactly matches that project or the exact current task title/i);
+  assert.match(coworkerPrompt, /Draft, Ready, In Progress, Paused \/ Waiting, Blocked, Testing, Canceled, Ready for Review, Done/);
+  assert.match(coworkerPrompt, /Ready for Review is the agent handoff and second-to-last/i);
+  assert.match(coworkerPrompt, /project exactly matches/i);
+  assert.match(coworkerPrompt, /If no exact board exists, skip board\/ticket actions; still check for the matching running timer/i);
+  assert.match(coworkerPrompt, /if matches are multiple or ambiguous, stop/i);
+  assert.match(coworkerPrompt, /read back and verify the exact board, ticket, fields, and column/i);
+  assert.doesNotMatch(coworkerPrompt, /npm pack --dry-run/);
+  assert.doesNotMatch(coworkerPrompt, /published New Console CLI v0\.6\.0/);
 });
 
 test('README documents deterministic Codex setup and startup recovery', () => {
@@ -194,9 +188,10 @@ test('AI client tutorials distinguish supported local setup from remote-only pro
   const clientGuide = readFileSync('docs/ai-clients/index.md', 'utf8');
   assert.match(readme, /## AI client tutorials/);
   assert.match(readme, /kooyahq mcp install --client cursor/);
+  assert.match(readme, /kooyahq mcp install --client grok/);
   assert.match(readme, /ChatGPT.*remote gateway required/is);
   assert.match(readme, /Replit.*remote gateway required/is);
-  for (const client of ['Cursor', 'Claude Code', 'Gemini CLI', 'Google Antigravity', 'OpenClaw', 'Hermes Agent']) {
+  for (const client of ['Cursor', 'Claude Code', 'Gemini CLI', 'Grok Build', 'Google Antigravity', 'OpenClaw', 'Hermes Agent']) {
     assert.match(clientGuide, new RegExp(`## ${client}`));
   }
   assert.match(clientGuide, /cursor-agent mcp list/);
@@ -213,6 +208,7 @@ test('each local MCP client tutorial distinguishes verified installation from ma
     ['cursor', 'Cursor'],
     ['claude', 'Claude Code'],
     ['gemini', 'Gemini CLI'],
+    ['grok', 'local Grok Build'],
     ['antigravity', 'Google Antigravity'],
   ] as const;
   for (const [slug, title] of automaticClients) {
@@ -310,7 +306,7 @@ test('CI and release jobs use approved self-hosted Linux runners and release fro
 });
 
 test('legacy install instructions preserve the published New CLI namespace collision warning', () => {
-  assert.match(legacyInstallPrompt, /published New Console CLI v0\.6\.0/);
+  assert.match(legacyInstallPrompt, /Legacy and New currently share/);
   assert.match(legacyInstallPrompt, /do not co-install them in\s+one user profile/i);
   assert.match(legacyInstallPrompt, /MCP registration name `kooyahq`/);
   assert.match(legacyInstallPrompt, /`~\/\.kooyahq`/);

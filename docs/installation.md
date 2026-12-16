@@ -47,7 +47,7 @@ The package installs committed `dist/` JavaScript, so the target machine does no
 
 ## Update
 
-From 0.3.0 onward, run `kooyahq update --check` to look for a newer GitHub release and `kooyahq update` (or `kooyahq update --yes`) to install it; it runs the sequence below with the latest tag and refreshes installed Codex and Claude Code `kooyahq-cli` skills. Version 0.2.0 users must reinstall once manually.
+From 0.3.0 onward, run `kooyahq update --check` to look for a newer GitHub release and `kooyahq update` (or `kooyahq update --yes`) to install it; it runs the sequence below with the latest tag and refreshes installed `kooyahq-cli` skills for supported clients. Version 0.2.0 users must reinstall once manually.
 
 For a manual Git-based global upgrade, remove the current package before installing the new revision. This avoids npm's unreliable in-place replacement of a Git dependency:
 
@@ -81,9 +81,9 @@ kooyahq mcp doctor --client codex
 kooyahq mcp doctor --client codex --online
 ```
 
-The installer registers only the `kooyahq` MCP entry, using absolute Node.js and server-script paths. It installs the self-contained packaged `SKILL.md` and `VERSION` under `~/.codex/skills/kooyahq-cli`, with an atomic file rename under a scoped install lock. It removes obsolete files only inside its own `kooyahq-cli` skill directory and preserves `kooyahq-workflow` and other skills. Re-running it is safe. When `CODEX_HOME` is set it must be absolute and is used by both registration and skill checks; otherwise the root is `~/.codex`. Restart Codex and open a new thread after installation.
+The installer registers only the `kooyahq` MCP entry, using absolute Node.js and server-script paths. It stages the complete packaged `SKILL.md`, `VERSION`, and ownership marker in a sibling directory, then swaps it under a scoped install lock with journaled crash recovery. It preserves extra files and other skills, and refuses to replace an unrecognized or locally edited same-name skill. Re-running it is safe. When `CODEX_HOME` is set it must be absolute and is used by both registration and skill checks; otherwise the root is `~/.codex`. Restart Codex and open a new thread after installation.
 
-The offline doctor checks local files, Codex registration, the MCP handshake, the exact tool list, and that the installed skill version and contents match the package. `--online` additionally runs an authenticated profile check without printing credentials.
+The offline doctor checks local files, Codex registration, the MCP handshake, the exact tool list, and that the installed skill version and contents match the package. The skill installer records ownership and file hashes, preserves extra files, and refuses to replace an unrecognized or locally edited same-name skill. `--online` additionally runs an authenticated profile check without printing credentials.
 
 ## Install the Claude Code integration
 
@@ -108,7 +108,7 @@ cursor-agent mcp list
 cursor-agent mcp list-tools kooyahq
 ```
 
-The installer writes absolute Node.js and server-script paths to that operating system's `~/.cursor/mcp.json`, preserving unrelated MCP entries. Restart Cursor desktop after installation. See [AI client tutorials](ai-clients/index.md) for Claude, Gemini, Antigravity, OpenClaw, Hermes, and the remote-gateway requirement for ChatGPT and Replit.
+The installer writes absolute Node.js and server-script paths to that operating system's `~/.cursor/mcp.json`, preserves unrelated MCP entries, and installs the bundled skill to `~/.agents/skills/kooyahq-cli`. Cursor, Gemini CLI, and local Grok Build share this user-level skill path. Restart Cursor desktop after installation. See [AI client tutorials](ai-clients/index.md) for Gemini CLI, Grok Build, Antigravity, OpenClaw, Hermes, and the remote-gateway requirement for hosted clients.
 
 ## Remove
 

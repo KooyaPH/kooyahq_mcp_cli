@@ -57,8 +57,9 @@ export async function runUpdate(argv, context) {
         throw new CliError(`npm install failed after the previous version was removed. Reinstall manually: ${manual}`, 1);
     }
     context.output.stdout(`Updated kooyahq-cli to ${tag.slice(1)}.`);
-    await refreshInstalledSkill(context, 'Codex', codexSkillRoot(context));
-    await refreshInstalledSkill(context, 'Claude Code', claudeSkillRoot(context));
+    await refreshInstalledSkill(context, 'Codex', 'codex', codexSkillRoot(context));
+    await refreshInstalledSkill(context, 'Claude Code', 'claude', claudeSkillRoot(context));
+    await refreshInstalledSkill(context, 'Cursor, Gemini CLI, and Grok Build', 'cursor', join(context.homeDirectory, '.agents', 'skills'), [join(context.homeDirectory, '.cursor', 'skills'), join(context.homeDirectory, '.gemini', 'skills')]);
     if (context.platform !== 'win32')
         context.output.stdout('Run `hash -r` if your shell still resolves the previous command.');
     return 0;
@@ -90,8 +91,7 @@ function codexSkillRoot(context) {
 function claudeSkillRoot(context) {
     return join(context.homeDirectory, '.claude', 'skills');
 }
-async function refreshInstalledSkill(context, clientName, skillRoot) {
-    const clientKey = clientName === 'Claude Code' ? 'claude' : 'codex';
+async function refreshInstalledSkill(context, clientName, clientKey, skillRoot, conflictingSkillRoots = []) {
     try {
         await stat(join(skillRoot, 'kooyahq-cli'));
     }
@@ -101,11 +101,11 @@ async function refreshInstalledSkill(context, clientName, skillRoot) {
     const packageRoot = context.overrides?.packageRoot
         ?? resolve(dirname(fileURLToPath(import.meta.url)), '../..');
     try {
-        await installSkill(packageRoot, skillRoot);
+        await installSkill(packageRoot, skillRoot, { conflictingSkillRoots });
         context.output.stdout(`Refreshed the kooyahq-cli ${clientName} skill.`);
     }
     catch {
-        context.output.stderr(`Warning: could not refresh the ${clientName} skill. Run \`kooyahq mcp install --client ${clientKey}\`.`);
+        context.output.stderr(`Warning: could not refresh the ${clientName} skill. Inspect its files and alternate client skill paths for conflicts before retrying \`kooyahq mcp install --client ${clientKey}\`.`);
     }
 }
 function parseVersion(value) {

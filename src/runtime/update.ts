@@ -86,8 +86,15 @@ export async function runUpdate(argv: string[], context: UpdateContext): Promise
   }
   context.output.stdout(`Updated kooyahq-cli to ${tag.slice(1)}.`);
 
-  await refreshInstalledSkill(context, 'Codex', codexSkillRoot(context));
-  await refreshInstalledSkill(context, 'Claude Code', claudeSkillRoot(context));
+  await refreshInstalledSkill(context, 'Codex', 'codex', codexSkillRoot(context));
+  await refreshInstalledSkill(context, 'Claude Code', 'claude', claudeSkillRoot(context));
+  await refreshInstalledSkill(
+    context,
+    'Cursor, Gemini CLI, and Grok Build',
+    'cursor',
+    join(context.homeDirectory, '.agents', 'skills'),
+    [join(context.homeDirectory, '.cursor', 'skills'), join(context.homeDirectory, '.gemini', 'skills')],
+  );
   if (context.platform !== 'win32') context.output.stdout('Run `hash -r` if your shell still resolves the previous command.');
   return 0;
 }
@@ -124,9 +131,10 @@ function claudeSkillRoot(context: UpdateContext): string {
 async function refreshInstalledSkill(
   context: UpdateContext,
   clientName: string,
+  clientKey: string,
   skillRoot: string,
+  conflictingSkillRoots: string[] = [],
 ): Promise<void> {
-  const clientKey = clientName === 'Claude Code' ? 'claude' : 'codex';
   try {
     await stat(join(skillRoot, 'kooyahq-cli'));
   } catch {
@@ -135,11 +143,11 @@ async function refreshInstalledSkill(
   const packageRoot = context.overrides?.packageRoot
     ?? resolve(dirname(fileURLToPath(import.meta.url)), '../..');
   try {
-    await installSkill(packageRoot, skillRoot);
+    await installSkill(packageRoot, skillRoot, { conflictingSkillRoots });
     context.output.stdout(`Refreshed the kooyahq-cli ${clientName} skill.`);
   } catch {
     context.output.stderr(
-      `Warning: could not refresh the ${clientName} skill. Run \`kooyahq mcp install --client ${clientKey}\`.`,
+      `Warning: could not refresh the ${clientName} skill. Inspect its files and alternate client skill paths for conflicts before retrying \`kooyahq mcp install --client ${clientKey}\`.`,
     );
   }
 }
