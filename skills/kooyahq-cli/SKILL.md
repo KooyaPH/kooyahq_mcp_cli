@@ -40,6 +40,12 @@ Before ticket or timer mutations:
 An exact board without an exact project does not authorize work mutations. If a
 required identity is missing or uncertain, stop without guessing.
 
+Legacy and New Console CLI releases are separate. Check the published release
+repository before installing or updating; an application deployment or source
+package version does not prove that a CLI release was published. The two CLIs
+currently share command, MCP, profile, environment, and skill names. Do not
+install both in one user profile or replace an unknown installation.
+
 ## Board and ticket workflow
 
 On an exact board, read tickets across every page, checking both
@@ -90,6 +96,28 @@ migration or board-admin task only. If a needed column is missing, report it and
 stop ticket mutations. Never change column colors as part of routine ticket
 tracking.
 
+## One-time cleanup of existing boards
+
+When the user explicitly asks to clean up or standardize existing boards, treat
+that request as authorization for one migration across every board visible to
+the authenticated user. Discover board and column IDs live; do not hardcode or
+guess project or board names. This one-time migration is separate from routine
+task tracking and does not require an exact current-task project match.
+
+For every accessible board, including archived boards returned by the CLI,
+inspect its columns and paginate through active and archived tickets. Map each
+old column to the nearest approved stage using its
+meaning and the ticket's current details. Create missing approved columns or
+rename/recolor equivalent columns as needed. Move each retained ticket to the
+accurate stage and read it back. Preserve archive flags; never unarchive a
+ticket just to move it. If an archived ticket cannot be mapped without
+restoring it, leave it archived and report it. Remove an obsolete column only
+after its tickets are moved and references are verified. Do not delete tickets
+or access the database directly. Soft-deleted boards and tickets are not
+visible through normal CLI commands; report that limitation and never restore
+them. If the CLI or the user's permissions cannot complete a step, report the
+unresolved board or ticket rather than claiming full cleanup.
+
 Before changing a ticket, compare its current fields and column ID with the
 intended values and avoid no-op updates. Add a concise factual comment only when
 it records meaningful progress, a blocker, verification, cancellation reason
@@ -100,9 +128,10 @@ created or changed ticket back and verify its board, fields, and exact column
 ID.
 
 Soft-deleted tickets and boards are not visible through ordinary CLI list
-commands. Never claim a migration or reconciliation covers those records. If
-the user asks to reconcile deleted history, stop and use the separately
-authorized all-retained migration path; do not access the database directly.
+commands. The CLI cannot guarantee their references or columns were reconciled.
+Keep deletion flags untouched; never restore them or claim full reconciliation.
+If complete coverage requires those records, report this CLI limit and stop;
+do not access the database directly.
 
 ## Running timer attribution
 

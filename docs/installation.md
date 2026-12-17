@@ -2,7 +2,7 @@
 
 KooyaHQ CLI is a public GitHub package for controlled distribution. It requires Node.js 18 or newer, npm, and Git. Access to KooyaHQ data still requires an authorized account and CLI key.
 
-The published New Console CLI v0.6.0 and this Legacy CLI currently share the global `kooyahq` and `kooyahq-mcp` commands, MCP name `kooyahq`, `kooyahq-cli` skill, `~/.kooyahq/config.json`, and `KOOYAHQ_*` environment namespace. Do not install both into one user profile until New publishes distinct namespaces.
+As of 2026-12-17, the latest public New Console CLI release is v0.6.0; its source package reports v0.7.0, which has not been published. A KooyaHQ app deployment does not publish the standalone CLI. Check the [New CLI releases](https://github.com/KooyaPH/kooyahq-console-cli/releases) before installing or updating it. New and Legacy currently share the global `kooyahq` and `kooyahq-mcp` commands, MCP name `kooyahq`, `kooyahq-cli` skill, `~/.kooyahq/config.json`, and `KOOYAHQ_*` environment namespace. Do not install both into one user profile.
 
 ## Shared prerequisites
 
@@ -15,7 +15,7 @@ git ls-remote https://github.com/KooyaPH/kooyahq_mcp_cli.git
 ## Linux
 
 ```sh
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.4
+npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.5
 hash -r
 kooyahq --version
 kooyahq-mcp --version
@@ -26,7 +26,7 @@ kooyahq-mcp --version
 Install Node.js 18 or newer from nodejs.org or your approved package manager, then run:
 
 ```sh
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.4
+npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.5
 hash -r
 kooyahq --version
 kooyahq-mcp --version
@@ -38,7 +38,7 @@ Install Node.js 18 or newer and Git for Windows. In PowerShell, run:
 
 ```powershell
 git ls-remote https://github.com/KooyaPH/kooyahq_mcp_cli.git
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.4
+npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.5
 kooyahq --version
 kooyahq-mcp --version
 ```
@@ -53,7 +53,7 @@ For a manual Git-based global upgrade, remove the current package before install
 
 ```sh
 npm uninstall -g kooyahq-cli
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.4
+npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.5
 hash -r
 kooyahq --version
 ```

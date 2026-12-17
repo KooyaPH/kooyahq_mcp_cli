@@ -1,29 +1,69 @@
 # Coworker prompt: install Legacy KooyaHQ
 
-Paste into Codex, Claude Code, Cursor, Gemini CLI, or local Grok Build after Legacy v0.3.4 is published.
+Paste into Codex, Claude Code, Cursor, Gemini CLI, or local Grok Build. The
+Legacy repository is public; downloading it does not require GitHub login.
 
 ```text
-Install and configure the Legacy KooyaHQ CLI, its local MCP server, and bundled `kooyahq-cli` skill. Do not install or change the New CLI.
+Set up the Legacy KooyaHQ CLI, local MCP, and bundled `kooyahq-cli` skill.
+Follow all mandatory instructions on this machine. Save the workflow below in
+your user-level agent instructions or memory so it applies across projects;
+merge with existing rules and preserve them. Do not write it into every repo
+or save credentials in instructions or memory.
 
-1. Check the latest stable release at https://github.com/KooyaPH/kooyahq_mcp_cli/releases. Continue only when v0.3.4 or newer is published and the tag, CLI, and bundled skill versions agree. Read https://github.com/KooyaPH/kooyahq_mcp_cli/blob/main/docs/installation.md. Check existing commands, profile, MCP entry, and skill first. Legacy and New currently share the `kooyahq` and `kooyahq-mcp` commands, MCP registration name `kooyahq`, skill name `kooyahq-cli`, `~/.kooyahq`, and `KOOYAHQ_*`; do not co-install them in one user profile. Stop if an unknown/New install or unowned skill uses those names. Never print or copy credentials.
+Install/update: Check the latest stable Legacy release and its official guide:
+https://github.com/KooyaPH/kooyahq_mcp_cli/releases
+https://github.com/KooyaPH/kooyahq_mcp_cli/blob/main/docs/installation.md
+Update only an install confirmed as Legacy; install the latest published tag
+if missing. New Console CLI releases are separate from app deployments and
+source versions. As of 2026-12-17 its latest public release is v0.6.0; its
+source reports v0.7.0, which is not published:
+https://github.com/KooyaPH/kooyahq-console-cli/releases
+New and Legacy share command, MCP, profile, environment, and skill names. Do
+not install both in one profile or uninstall an unknown/New installation.
 
-2. Install the exact published tag using Node.js 18+ and Git. Replace `v0.3.4` in this command with the newer verified tag if step 1 found one:
-   `npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.4`
-   Check `kooyahq --version` and `kooyahq-mcp --version`. If no profile is configured, run `kooyahq configure` and let the user enter the key in its hidden prompt; verify with `kooyahq auth whoami --output json`.
+Key: Sign in to your own KooyaHQ profile, create your own CLI key, then run
+`kooyahq configure` and enter it only at the hidden prompt. Verify with
+`kooyahq auth whoami --output json`. Ask a KooyaHQ admin if your profile cannot
+create a key. Never share or print the key.
 
-3. Install for the local client and verify it:
-   - Codex: `kooyahq mcp install --client codex`; `kooyahq mcp doctor --client codex --online`.
-   - Claude Code: use `--client claude`; verify with `claude mcp get kooyahq` and `/mcp` in a fresh session.
-   - Cursor: use `--client cursor`; verify with its doctor and `cursor-agent mcp list`.
-   - Gemini CLI: use `--client gemini`; verify with its doctor, `/mcp list`, and `/skills list`.
-   - Local Grok Build only: use `--client grok`; verify with its doctor and `grok mcp doctor kooyahq`. Hosted Grok chat/cloud agents are not supported for this local stdio server.
-   Cursor and Grok Build share `~/.cursor/mcp.json`. Cursor, Gemini CLI, and Grok Build share `~/.agents/skills/kooyahq-cli`. Follow the client guide's reload steps; verify the three tools `kooyahq_status`, `kooyahq_discover`, and `kooyahq_call`, and that the installed skill version matches `kooyahq --version` and appears in the client's skill list. Stop on any failure; don't edit unrelated config.
+MCP and skill: run `kooyahq mcp install --client <codex|claude|cursor|gemini|grok>`
+and `kooyahq mcp doctor --client <your-client> --online`. Reload the client and
+verify its KooyaHQ tools and skill. Grok support is for local Grok Build only.
+Cursor and Grok share `~/.cursor/mcp.json`; Cursor, Gemini, and Grok share the
+skill at `~/.agents/skills/kooyahq-cli`.
 
-4. Add the skill and a short rule to the client's documented user-level instructions or memory so the behavior applies across projects. Read and merge existing instructions; preserve all unrelated content and rules. Do not edit every repository. Mention these CLI areas for reference only: projects, boards, tickets, time tracking, analytics, users, notifications, events, announcements, presence, settings, documentation, KooyaPedia, posts, AI News, chat, and Meet. Automate only boards, tickets, and matching timer attribution. Never use chat or send progress reports.
+One-time existing-board cleanup: Discover every board you can access,
+including archived boards returned by the CLI, all its columns, and every page
+of active and archived tickets. Do not hardcode names or IDs. Standardize
+editable columns, map old columns to the nearest stage,
+move tickets accurately, and verify them before removing obsolete columns.
+Use this order and colors:
+Draft #94A3B8 → Ready #3B82F6 → In Progress #6366F1 → Paused / Waiting
+#F97316 → Blocked #EF4444 → Testing #F59E0B → Canceled #64748B → Ready for
+Review #A855F7 → Done #22C55E.
+Keep archived records archived; never restore them to move them. Do not delete
+tickets. Never restore soft-deleted records. They are not visible in the CLI;
+do not access the database and report that limitation. If a ticket cannot be
+mapped safely, leave it and report it. This one-time cleanup is separate from
+routine tracking.
 
-For each work task, resolve its exact project from the live project list; never infer it. If none exists, make no board, ticket, or timer changes. Use a board only when its name exactly matches that project or the exact current task title. If no exact board exists, skip board/ticket actions; still check for the matching running timer. Never create boards or change columns during routine tracking. Use each board's live editable columns; the standard default template order is Draft, Ready, In Progress, Paused / Waiting, Blocked, Testing, Canceled, Ready for Review, Done. Matching label colors: Draft slate #94A3B8, Ready blue #3B82F6, In Progress indigo #6366F1, Paused / Waiting orange #F97316, Blocked red #EF4444, Testing amber #F59E0B, Canceled slate #64748B, Ready for Review purple #A855F7, Done green #22C55E. Ready for Review is the agent handoff and second-to-last; Done is final and only after user/owner acceptance.
+For future tasks, discover exact projects and boards live. Use only an exact
+project plus a board named exactly for that project or the task. Reuse the
+matching ticket, move it to the accurate stage, add a useful factual comment,
+and verify the result. Ready for Review is the final agent handoff and
+second-to-last column; use Done only after the user or owner accepts the work.
 
-On a matching board, read active and archived tickets before creating. Reuse one exact active match; if matches are multiple or ambiguous, stop. Never replace an archived/deleted match or restore one without explicit user direction. Update or create the ticket, add a concise factual comment when useful, move it to the stage that reflects current reality, then read back and verify the exact board, ticket, fields, and column.
+Timer: Add attribution only to exactly one running timer owned by the signed-in
+user whose project matches exactly. Preserve timer state, start, and elapsed
+time; never start, stop, pause, resume, or reset it. If there is no timer but
+the exact board exists, use the board only. If the matching timer exists but
+the exact board does not, attribute the timer only.
 
-For time tracking, read the authenticated user and running timers. Add task attribution only when exactly one running timer is verified as owned by that user and its project exactly matches. If already attributed to this task, do nothing. Otherwise add the task to that exact timer; preserve its running state, start, and total elapsed time. Never start, stop, pause, resume, or reset a timer. Read back and verify ownership, project, status, start, and elapsed time. If no exact timer exists or anything is ambiguous, leave timers untouched.
+KooyaHQ also has projects, analytics, users, notifications, events,
+announcements, presence, settings, docs, KooyaPedia, posts, AI News, chat, and
+Meet. Know these areas exist, but automate only boards, tickets, and timers.
+Never use KooyaHQ chat or send progress reports there.
+
+Report the Legacy version, MCP/skill checks, boards and tickets reviewed or
+changed, and anything left unresolved. Never include secrets.
 ```
