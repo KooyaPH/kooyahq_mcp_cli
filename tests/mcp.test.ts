@@ -621,3 +621,21 @@ async function waitFor(predicate: () => boolean): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
 }
+
+test('MCP workday reads expose only the legacy view, including nested ticket fields', async () => {
+  const ticket = { ticketKey: 'ENG-1', title: 'Plan', status: 'Active', priority: 'low', project: 'Work' };
+  for (const [command, data, expected] of [
+    ['status', { dayEnded: false, endedAt: null, accountId: 'private' }, { dayEnded: false, endedAt: null }],
+    ['summary', { workspaceTickets: [{ ...ticket, opsMetadata: 'private' }] }, { workspaceTickets: [ticket] }],
+  ] as const) {
+    const result = await callMcpTool('kooyahq_call', { command: 'time workday ' + command }, dependencies({
+      environment: { KOOYAHQ_BASE_URL: 'https://example.com', KOOYAHQ_ACCESS_KEY_ID: 'id', KOOYAHQ_SECRET_ACCESS_KEY: 'secret' },
+      fetch: async (input, init) => {
+        assert.equal(String(input), 'https://example.com/api/cli/v1/time/workday/' + command);
+        assert.equal(init?.method, 'GET');
+        return Response.json({ status: 'success', data, debug: 'private' });
+      },
+    }));
+    assert.deepEqual(result, { status: 'success', data: expected });
+  }
+});
