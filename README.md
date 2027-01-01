@@ -440,6 +440,9 @@ time workday summary
 time workday end
 ```
 
+The default time mode preserves the existing commands. When the service integrates Time, start both the CLI and MCP with `KOOYAHQ_TIME_MODE=integrated`. Restart clients to refresh discovery. This removes `time workday end` from help and execution. `time timers stop` and `time timers stop-all` remain separate actions. The server also enforces the retirement for older clients.
+
+
 Timer mutations always act on the authenticated key owner. A timer ID is optional for pause, resume, and stop only when exactly one eligible timer exists; the CLI never guesses among multiple timers. Timer project options require project display names: `--project`, `--projects`, and time-entry project options must name projects from `projects list`. Matching is case-insensitive and the backend stores the catalog display name. Project IDs are rejected by the server, as are blank or unknown names. `start-many` accepts at most 20 case-insensitively unique projects, with each project limited to 100 characters, and is all-or-nothing: the backend either starts the complete eligible batch or starts none. Timer and entry task text is limited to 1,000 characters; explicit durations are limited to 1,000,000 seconds. Timer, entry, and today's-entry lists support `--search`.
 
 Team entry reads require `--scope team`, and `--user-id` is rejected without that explicit scope. Entry list dates use strict `YYYY-MM-DD` values and span at most 366 inclusive calendar dates. Entry timestamps must be zoned ISO 8601 values and are checked for ordering when both are present. The backend still checks the user's time-entry permission.
@@ -778,11 +781,11 @@ npm run typecheck
 npm audit --omit=dev
 ```
 
-Pull requests do not need to commit a regenerated `dist/`. Required CI verifies Node.js 18, 20, 22, and 24 on GitHub-hosted Ubuntu 24.04 runners, builds `dist/` from source, smoke-tests the MCP handshake, packs and installs the built artifact, and performs a local Git global installation into an isolated prefix. This standalone CLI/MCP repository uses GitHub-hosted Actions; KooyaHQ application workflows follow their separate runner policy. Merging a version change to `main` creates a GitHub tag and release; the package is not published to npm.
+Pull requests do not need to commit a regenerated `dist/`. When enabled, CI verifies Node.js 18, 20, 22, and 24 on an isolated self-hosted Linux runner, builds `dist/` from source, smoke-tests the MCP handshake, packs and installs the built artifact, and performs a local Git global installation into an isolated prefix. CI and release jobs stay disabled until a repository owner verifies the dedicated ephemeral runner and sets `CLI_ISOLATED_RUNNER_APPROVED=true`. This public project must never run on a shared internal runner. Only trusted pushes and manual runs can start jobs. Check skipped jobs separately before merging. Merging a version change to `main` creates a GitHub tag and release; the package is not published to npm.
 
 ### Release flow
 
-After the required checks pass on a push to `main`, the `auto_release` job on GitHub-hosted Ubuntu 24.04:
+After the required checks pass on a push to `main`, the `auto_release` job on the approved runner performs these steps.
 
 1. Builds `dist/` and, if it changed, commits it back to `main` as `github-actions[bot]` with `chore: regenerate dist [skip ci]`.
 2. Verifies the committed `dist/` (`node scripts/verify-dist.mjs`) and smoke-tests a Git global installation of that exact commit.

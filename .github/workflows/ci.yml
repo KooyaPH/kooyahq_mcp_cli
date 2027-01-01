@@ -2,7 +2,9 @@ name: CI
 
 on:
   push:
-  pull_request:
+  # Only pushes from this repository may execute on a dedicated isolated runner.
+  # Do not schedule public fork pull requests on a self-hosted machine.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,8 +16,9 @@ concurrency:
 
 jobs:
   verify:
+    if: ${{ vars.CLI_ISOLATED_RUNNER_APPROVED == 'true' }}
     name: Linux / Node ${{ matrix.node }}
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, kooyahq-cli-isolated]
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -24,6 +27,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -80,9 +85,9 @@ jobs:
 
   required:
     name: Required checks
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, kooyahq-cli-isolated]
     needs: [verify]
-    if: ${{ always() }}
+    if: ${{ always() && vars.CLI_ISOLATED_RUNNER_APPROVED == 'true' }}
     steps:
       - name: Verify matrix result
         run: |
@@ -96,15 +101,14 @@ jobs:
     name: Commit dist and release
     needs: [required]
     # GITHUB_TOKEN pushes never start workflows; the actor check and [skip ci] are extra loop guards.
-    if: ${{ !cancelled() && needs.required.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'github-actions[bot]' }}
-    runs-on: ubuntu-24.04
+    if: ${{ !cancelled() && needs.required.result == 'success' && vars.CLI_ISOLATED_RUNNER_APPROVED == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'github-actions[bot]' }}
+    runs-on: [self-hosted, Linux, X64, kooyahq-cli-isolated]
     timeout-minutes: 15
     permissions:
       contents: write
     steps:
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:

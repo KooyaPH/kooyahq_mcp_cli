@@ -276,14 +276,17 @@ test('README documents permission-gated events and steers chat live signals to e
   assert.doesNotMatch(readme, /sockets, SSE, and `chat watch` are out of scope/);
 });
 
-test('standalone CLI CI uses GitHub-hosted Ubuntu and releases from main', () => {
+test('standalone CLI CI requires an approved isolated Linux runner and releases from main', () => {
   assert.equal((workflow.match(/node scripts\/verify-dist\.mjs/g) ?? []).length, 1);
   for (const name of ['verify', 'required', 'auto_release']) {
-    assert.match(workflowJob(name), /^\s*runs-on: ubuntu-24\.04$/m, `${name} uses GitHub-hosted Ubuntu 24.04`);
+    assert.match(workflowJob(name), /^\s*runs-on: \[self-hosted, Linux, X64, kooyahq-cli-isolated\]$/m, `${name} uses the dedicated Linux runner`);
   }
   assert.match(workflowJob('auto_release'), /^\s*permissions:\n\s+contents: write$/m);
-  assert.equal((workflow.match(/^\s+runs-on: ubuntu-24\.04$/gm) ?? []).length, 3);
-  assert.doesNotMatch(workflow, /runs-on:.*self-hosted/);
+  assert.equal((workflow.match(/^\s+runs-on: \[self-hosted, Linux, X64, kooyahq-cli-isolated\]$/gm) ?? []).length, 3);
+  assert.doesNotMatch(workflow, /runs-on:.*ubuntu-|^  pull_request(?:_target)?:/m);
+  for (const name of ['verify', 'required', 'auto_release']) {
+    assert.match(workflowJob(name), /vars\.CLI_ISOLATED_RUNNER_APPROVED == 'true'/);
+  }
   assert.match(workflow, /node: \[18, 20, 22, 24\]/);
   assert.match(workflow, /auto_release:[\s\S]*if: \$\{\{ !cancelled\(\) && needs\.required\.result == 'success'/);
   assert.match(workflow, /github\.ref == 'refs\/heads\/main'/);
@@ -297,8 +300,8 @@ test('standalone CLI CI uses GitHub-hosted Ubuntu and releases from main', () =>
   assert.match(workflow, /run: npm run typecheck/);
   assert.match(workflow, /run: npm run build/);
   assert.match(workflow, /run: npm audit --omit=dev/);
-  assert.match(readme, /Required CI verifies Node\.js 18, 20, 22, and 24 on GitHub-hosted Ubuntu 24\.04 runners/);
-  assert.match(readme, /This standalone CLI\/MCP repository uses GitHub-hosted Actions/);
+  assert.match(readme, /CI verifies Node\.js 18, 20, 22, and 24 on an isolated self-hosted Linux runner/);
+  assert.match(readme, /CLI_ISOLATED_RUNNER_APPROVED/);
   assert.match(readme, /Merging a version change to `main` creates a GitHub tag and release; the package is not published to npm/);
   assert.match(workflow, /kooyahq\.js --skill/);
   assert.match(workflow, /kooyahq-mcp\.js/);
