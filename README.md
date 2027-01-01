@@ -440,8 +440,14 @@ time workday summary
 time workday end
 ```
 
-The default time mode preserves the existing commands. When the service integrates Time, start both the CLI and MCP with `KOOYAHQ_TIME_MODE=integrated`. Restart clients to refresh discovery. The integrated catalog omits `time workday end`, `time entries update` and `time entries delete`. These operations are unavailable on the integrated service. `time timers stop` and `time timers stop-all` remain separate actions. The server also enforces the retirement for older clients.
+The CLI and MCP default to `legacy`. Match each setting to the service and restart the client to refresh discovery. Setting only one leaves the other unchanged.
 
+- `KOOYAHQ_TIME_MODE=integrated` removes `time workday end`, `time entries update`, `time entries delete` and the two `projects keyword-migration` commands. Timer stop and stop-all remain available.
+- `KOOYAHQ_WORK_MODE=integrated` removes board and ticket deletion, board automation, ticket improvement, ticket development settings and bulk ticket import. Comment deletion remains available with the right permissions.
+
+If browser sign-in is integrated, also set `KOOYAHQ_BROWSER_MODE=integrated`. With **any** integration enabled, the CLI and MCP omit `analytics costs` and its subcommands, plus `--monthly-salary` on user writes. These require separate compensation access. Time, team and project hours remain separate from costs.
+
+Omitted commands are unavailable through direct calls as well as discovery. The server enforces these restrictions for older clients too.
 
 Timer mutations always act on the authenticated key owner. A timer ID is optional for pause, resume, and stop only when exactly one eligible timer exists; the CLI never guesses among multiple timers. Timer project options require project display names: `--project`, `--projects`, and time-entry project options must name projects from `projects list`. Matching is case-insensitive and the backend stores the catalog display name. Project IDs are rejected by the server, as are blank or unknown names. `start-many` accepts at most 20 case-insensitively unique projects, with each project limited to 100 characters, and is all-or-nothing: the backend either starts the complete eligible batch or starts none. Timer and entry task text is limited to 1,000 characters. The `--duration` argument takes **whole minutes** in both modes. The legacy limit is 1,000,000 minutes. Integrated manual entries accept one project and 1 to 1,440 minutes. Omit `--start-time` and `--end-time` in integrated mode. For example, `--duration 30` records half an hour. A timer read can return a fractional minute. Do not multiply a manual duration by 60 before sending it. Timer, entry, and today's-entry lists support `--search`.
 

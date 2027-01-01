@@ -129,5 +129,4 @@ export function commandsForTimeMode(mode) {
         };
     });
 }
-export const timeCommands = commandsForTimeMode(process.env.KOOYAHQ_TIME_MODE);
 //# sourceMappingURL=specs.js.map

@@ -130,5 +130,3 @@ export function commandsForTimeMode(mode: string | undefined): CommandSpec[] {
     };
   });
 }
-
-export const timeCommands = commandsForTimeMode(process.env.KOOYAHQ_TIME_MODE);
