@@ -112,7 +112,22 @@ export function commandsForTimeMode(mode) {
         return allTimeCommands;
     if (mode !== 'integrated')
         throw new Error('KOOYAHQ_TIME_MODE must be legacy or integrated.');
-    return allTimeCommands.filter(({ name }) => name !== 'time workday end');
+    const retired = new Set(['time workday end', 'time entries update', 'time entries delete']);
+    return allTimeCommands.filter(({ name }) => !retired.has(name)).map(command => {
+        if (command.name !== 'time entries create')
+            return command;
+        // The public duration is in minutes. The service owns conversion to seconds.
+        const { dateTimeRange: _range, ...manual } = command;
+        return {
+            ...manual,
+            body: {
+                projects: { ...entryBody.projects, maxItems: 1 },
+                task: entryBody.task,
+                duration: { ...entryBody.duration, max: 1440 },
+                'is-overtime': entryBody['is-overtime'],
+            },
+        };
+    });
 }
 export const timeCommands = commandsForTimeMode(process.env.KOOYAHQ_TIME_MODE);
 //# sourceMappingURL=specs.js.map
