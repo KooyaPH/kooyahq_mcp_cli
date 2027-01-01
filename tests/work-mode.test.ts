@@ -47,6 +47,15 @@ test('integrated CLI and MCP both reject retired Work and project commands befor
   const noIO = new Proxy({} as Parameters<typeof callMcpTool>[2], {
     get() { throw new Error('unexpected external request'); },
   });
+  for (const dryRun of [false, true]) {
+    await assert.rejects(callMcpTool('kooyahq_call', {
+      command: 'users create',
+      confirm: true,
+      project: 'Example',
+      args: { name: 'Example', email: 'person@example.test', 'monthly-salary': 0 },
+      dryRun,
+    }, noIO), /Unknown MCP argument monthly-salary/);
+  }
   const discovery = await callMcpTool('kooyahq_discover', {}, noIO);
   const names = (discovery as { commands: { name: string }[] }).commands.map(command => command.name);
   assert.ok(names.includes('tickets comments delete'));
