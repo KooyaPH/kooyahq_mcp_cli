@@ -18,7 +18,7 @@ const entryUpdateBody = {
   duration: entryBody.duration,
 };
 
-export const timeCommands: CommandSpec[] = [
+const allTimeCommands: CommandSpec[] = [
   { name: 'time timers list', method: 'GET', path: '/time/timers', query: listQuery({
     status: { apiName: 'status', choices: ['running', 'paused'] },
     search: { apiName: 'search', maxLength: 200 },
@@ -109,3 +109,12 @@ export const timeCommands: CommandSpec[] = [
     ],
   },
 ];
+
+/** The CLI and MCP discovery and execution paths share the same catalog. */
+export function commandsForTimeMode(mode: string | undefined): CommandSpec[] {
+  if (mode === undefined || mode === 'legacy') return allTimeCommands;
+  if (mode !== 'integrated') throw new Error('KOOYAHQ_TIME_MODE must be legacy or integrated.');
+  return allTimeCommands.filter(({ name }) => name !== 'time workday end');
+}
+
+export const timeCommands = commandsForTimeMode(process.env.KOOYAHQ_TIME_MODE);
