@@ -444,6 +444,7 @@ The CLI and MCP default to `legacy`. Match each setting to the service and resta
 
 - `KOOYAHQ_TIME_MODE=integrated` removes `time workday end`, `time entries update`, `time entries delete` and the two `projects keyword-migration` commands. Timer stop and stop-all remain available.
 - `KOOYAHQ_WORK_MODE=integrated` removes board and ticket deletion, board automation, ticket improvement, ticket development settings and bulk ticket import. Comment deletion remains available with the right permissions.
+- `KOOYAHQ_COLLABORATION_MODE=integrated` requires integrated Browser, Work and Time. It uses plain text, two to five poll choices and a 24 MiB total multipart request limit. Draft, tags, category and custom sorting are unavailable. To mark a conversation read pass `--through` with the last displayed message ID. Refresh the list on a conflict. A change event means to fetch the permitted record again. It carries no message content. New writes carry a fresh request ID and are never automatically retried.
 
 If browser sign-in is integrated, also set `KOOYAHQ_BROWSER_MODE=integrated`. With **any** integration enabled, the CLI and MCP omit `analytics costs` and its subcommands, plus `--monthly-salary` on user writes. These require separate compensation access. Time, team and project hours remain separate from costs.
 

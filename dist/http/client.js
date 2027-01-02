@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { timeView } from './time-view.js';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
@@ -39,6 +40,9 @@ export class ApiClient {
             authorization: `KooyaKey ${this.options.accessKeyId}:${this.options.secretAccessKey}`,
             'user-agent': `${this.options.clientName ?? 'kooyahq-cli'}/${this.options.version} (${this.platform}; node/${this.nodeVersion})`,
         });
+        if (['PUT', 'POST', 'PATCH'].includes(method.toUpperCase()) && /^\/(?:chat|posts)(?:\/|$)/.test(path)) {
+            headers.set('Idempotency-Key', randomUUID());
+        }
         const init = { method, headers, redirect: 'error' };
         if (requestOptions.multipartFiles?.length) {
             const form = new FormData();
