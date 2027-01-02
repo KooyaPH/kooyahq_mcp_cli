@@ -15,7 +15,7 @@ const entryUpdateBody = {
     task: entryBody.task,
     duration: entryBody.duration,
 };
-export const timeCommands = [
+const allTimeCommands = [
     { name: 'time timers list', method: 'GET', path: '/time/timers', query: listQuery({
             status: { apiName: 'status', choices: ['running', 'paused'] },
             search: { apiName: 'search', maxLength: 200 },
@@ -106,4 +106,27 @@ export const timeCommands = [
         ],
     },
 ];
+/** The CLI and MCP discovery and execution paths share the same catalog. */
+export function commandsForTimeMode(mode) {
+    if (mode === undefined || mode === 'legacy')
+        return allTimeCommands;
+    if (mode !== 'integrated')
+        throw new Error('KOOYAHQ_TIME_MODE must be legacy or integrated.');
+    const retired = new Set(['time workday end', 'time entries update', 'time entries delete']);
+    return allTimeCommands.filter(({ name }) => !retired.has(name)).map(command => {
+        if (command.name !== 'time entries create')
+            return command;
+        // The public duration is in minutes. The service owns conversion to seconds.
+        const { dateTimeRange: _range, ...manual } = command;
+        return {
+            ...manual,
+            body: {
+                projects: { ...entryBody.projects, maxItems: 1 },
+                task: entryBody.task,
+                duration: { ...entryBody.duration, max: 1440 },
+                'is-overtime': entryBody['is-overtime'],
+            },
+        };
+    });
+}
 //# sourceMappingURL=specs.js.map

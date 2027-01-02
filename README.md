@@ -23,7 +23,7 @@ git ls-remote https://github.com/KooyaPH/kooyahq_mcp_cli.git
 ## Linux
 
 ```sh
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.5
+npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.6
 hash -r
 kooyahq --version
 kooyahq --help
@@ -35,7 +35,7 @@ kooyahq-mcp --version
 Install Node.js 18 or newer from nodejs.org or your approved package manager, then run:
 
 ```sh
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.5
+npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.6
 hash -r
 kooyahq --version
 kooyahq --help
@@ -48,7 +48,7 @@ Install Node.js 18 or newer and Git for Windows, then run this in PowerShell:
 
 ```powershell
 git ls-remote https://github.com/KooyaPH/kooyahq_mcp_cli.git
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.5
+npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.6
 kooyahq --version
 kooyahq --help
 kooyahq-mcp --version
@@ -74,7 +74,7 @@ For a manual Git-based global upgrade, remove the current package before install
 
 ```sh
 npm uninstall -g kooyahq-cli
-npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.5
+npm install -g --install-links=true --ignore-scripts git+https://github.com/KooyaPH/kooyahq_mcp_cli.git#v0.3.6
 hash -r
 kooyahq --version
 ```
@@ -164,7 +164,7 @@ The local MCP server runs only on the same computer as the client. This is the s
 | OpenClaw | `kooyahq mcp manual --client openclaw` | `openclaw mcp doctor kooyahq --probe` after reviewed manual registration |
 | Hermes Agent | `kooyahq mcp manual --client hermes` | `hermes mcp test kooyahq` after reviewed manual registration |
 
-The complete Linux, macOS, and Windows tutorial, configuration locations, recovery steps, and a safe read/mutation scenario are in [AI client tutorials](docs/ai-clients/index.md). The [legacy install prompt](docs/ai-clients/legacy-kooyahq-install-prompt.md) is ready to share after the `v0.3.5` release.
+The complete Linux, macOS, and Windows tutorial, configuration locations, recovery steps, and a safe read/mutation scenario are in [AI client tutorials](docs/ai-clients/index.md). The [legacy install prompt](docs/ai-clients/legacy-kooyahq-install-prompt.md) is ready to share after the `v0.3.6` release.
 
 ChatGPT and Replit are browser/hosted products: **remote gateway required**. They cannot start the local stdio process and are not installed by this CLI. The same boundary applies to Gemini web/API and Claude.ai connectors. A production remote gateway must provide HTTPS, per-user authentication, backend-enforced project validation, approvals, audit logs, rate limits, health checks, and credential revocation before any web installation is documented.
 
@@ -440,7 +440,17 @@ time workday summary
 time workday end
 ```
 
-Timer mutations always act on the authenticated key owner. A timer ID is optional for pause, resume, and stop only when exactly one eligible timer exists; the CLI never guesses among multiple timers. Timer project options require project display names: `--project`, `--projects`, and time-entry project options must name projects from `projects list`. Matching is case-insensitive and the backend stores the catalog display name. Project IDs are rejected by the server, as are blank or unknown names. `start-many` accepts at most 20 case-insensitively unique projects, with each project limited to 100 characters, and is all-or-nothing: the backend either starts the complete eligible batch or starts none. Timer and entry task text is limited to 1,000 characters; explicit durations are limited to 1,000,000 seconds. Timer, entry, and today's-entry lists support `--search`.
+The CLI and MCP default to `legacy`. Match each setting to the service and restart the client to refresh discovery. Setting only one leaves the other unchanged.
+
+- `KOOYAHQ_TIME_MODE=integrated` removes `time workday end`, `time entries update`, `time entries delete` and the two `projects keyword-migration` commands. Timer stop and stop-all remain available.
+- `KOOYAHQ_WORK_MODE=integrated` removes board and ticket deletion, board automation, ticket improvement, ticket development settings and bulk ticket import. Comment deletion remains available with the right permissions.
+- `KOOYAHQ_COLLABORATION_MODE=integrated` requires integrated Browser, Work and Time. It uses plain text, two to five poll choices and a 24 MiB total multipart request limit. Draft, tags, category and custom sorting are unavailable. To mark a conversation read pass `--through` with the last displayed message ID. Refresh the list on a conflict. A change event means to fetch the permitted record again. It carries no message content. New writes carry a fresh request ID and are never automatically retried.
+
+If browser sign-in is integrated, also set `KOOYAHQ_BROWSER_MODE=integrated`. With **any** integration enabled, the CLI and MCP omit `analytics costs` and its subcommands, plus `--monthly-salary` on user writes. These require separate compensation access. Time, team and project hours remain separate from costs.
+
+Omitted commands are unavailable through direct calls as well as discovery. The server enforces these restrictions for older clients too.
+
+Timer mutations always act on the authenticated key owner. A timer ID is optional for pause, resume, and stop only when exactly one eligible timer exists; the CLI never guesses among multiple timers. Timer project options require project display names: `--project`, `--projects`, and time-entry project options must name projects from `projects list`. Matching is case-insensitive and the backend stores the catalog display name. Project IDs are rejected by the server, as are blank or unknown names. `start-many` accepts at most 20 case-insensitively unique projects, with each project limited to 100 characters, and is all-or-nothing: the backend either starts the complete eligible batch or starts none. Timer and entry task text is limited to 1,000 characters. The `--duration` argument takes **whole minutes** in both modes. The legacy limit is 1,000,000 minutes. Integrated manual entries accept one project and 1 to 1,440 minutes. Omit `--start-time` and `--end-time` in integrated mode. For example, `--duration 30` records half an hour. A timer read can return a fractional minute. Do not multiply a manual duration by 60 before sending it. Timer, entry, and today's-entry lists support `--search`.
 
 Team entry reads require `--scope team`, and `--user-id` is rejected without that explicit scope. Entry list dates use strict `YYYY-MM-DD` values and span at most 366 inclusive calendar dates. Entry timestamps must be zoned ISO 8601 values and are checked for ordering when both are present. The backend still checks the user's time-entry permission.
 
@@ -778,11 +788,11 @@ npm run typecheck
 npm audit --omit=dev
 ```
 
-Pull requests do not need to commit a regenerated `dist/`. Required CI verifies Node.js 18, 20, 22, and 24 on GitHub-hosted Ubuntu 24.04 runners, builds `dist/` from source, smoke-tests the MCP handshake, packs and installs the built artifact, and performs a local Git global installation into an isolated prefix. This standalone CLI/MCP repository uses GitHub-hosted Actions; KooyaHQ application workflows follow their separate runner policy. Merging a version change to `main` creates a GitHub tag and release; the package is not published to npm.
+Pull requests do not need to commit a regenerated `dist/`. When enabled, CI verifies Node.js 18, 20, 22, and 24 on an isolated self-hosted Linux runner, builds `dist/` from source, smoke-tests the MCP handshake, packs and installs the built artifact, and performs a local Git global installation into an isolated prefix. CI and release jobs stay disabled until a repository owner verifies the dedicated ephemeral runner and sets `CLI_ISOLATED_RUNNER_APPROVED=true`. This public project must never run on a shared internal runner. Only trusted pushes and manual runs can start jobs. Check skipped jobs separately before merging. Merging a version change to `main` creates a GitHub tag and release; the package is not published to npm.
 
 ### Release flow
 
-After the required checks pass on a push to `main`, the `auto_release` job on GitHub-hosted Ubuntu 24.04:
+After the required checks pass on a push to `main`, the `auto_release` job on the approved runner performs these steps.
 
 1. Builds `dist/` and, if it changed, commits it back to `main` as `github-actions[bot]` with `chore: regenerate dist [skip ci]`.
 2. Verifies the committed `dist/` (`node scripts/verify-dist.mjs`) and smoke-tests a Git global installation of that exact commit.

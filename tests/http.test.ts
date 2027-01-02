@@ -280,7 +280,7 @@ test('rejects malformed JSON responses as a protocol error', async () => {
   await assert.rejects(client.request('GET', '/projects'), /invalid JSON/);
 });
 
-test('extracts nested API error messages safely', async () => {
+test('returns a public error instead of a nested API diagnostic', async () => {
   const client = new ApiClient({
     baseUrl: 'https://example.com', accessKeyId: 'visible-id', secretAccessKey: 'hidden-secret',
     version: '1.0.0',
@@ -309,4 +309,43 @@ test('rejects an unsafe base URL before calling fetch', async () => {
     },
   }), /HTTPS/);
   assert.equal(calls, 0);
+});
+
+test('never relays upstream diagnostics or malformed workday objects', async () => {
+  for (const status of [200, 400, 403, 500]) {
+    const client = new ApiClient({
+      baseUrl: 'https://example.com', accessKeyId: 'id', secretAccessKey: 'secret', version: '1.0.0',
+      fetch: async () => Response.json({ message: 'internal SQL error', status: 'success', data: { endedAt: 'private' } }, { status }),
+    });
+    await assert.rejects(client.request('GET', '/time/workday/status'), (error: Error) => {
+      assert.doesNotMatch(error.message, /private|internal SQL/);
+      return true;
+    });
+  }
+});
+
+test('filters private nested fields in ordinary command JSON and event streams', async () => {
+  const row = { ticketKey: 'HQ-1', opsMetadata: { transcript: 'private' }, author: { monthlySalary: 100, id: 'a' } };
+  const safe = { ticketKey: 'HQ-1', author: { id: 'a' } };
+  const client = new ApiClient({
+    baseUrl: 'https://example.com', accessKeyId: 'id', secretAccessKey: 'secret', version: '1.0.0',
+    fetch: async (input) => String(input).endsWith('/events/stream')
+      ? new Response('event: cli-event\ndata: ' + JSON.stringify(row) + '\n\n', { headers: { 'content-type': 'text/event-stream' } })
+      : Response.json({ data: [row] }),
+  });
+  assert.deepEqual(await client.request('GET', '/tickets/assigned'), { data: [safe] });
+  const events: unknown[] = [];
+  await client.streamSse('/events/stream', {}, (_, data) => events.push(data));
+  assert.deepEqual(events, [safe]);
+});
+
+test('does not forward HTML, diagnostic text or malformed event data as a successful result', async () => {
+  const client = new ApiClient({
+    baseUrl: 'https://example.com', accessKeyId: 'id', secretAccessKey: 'secret', version: '1.0.0',
+    fetch: async (input) => String(input).endsWith('/events/stream')
+      ? new Response('data: private diagnostic\n\n', { headers: { 'content-type': 'text/event-stream' } })
+      : new Response('<html>private diagnostic</html>', { headers: { 'content-type': 'text/html' } }),
+  });
+  await assert.rejects(client.request('GET', '/whoami'), /Unexpected KooyaHQ response type/);
+  await assert.rejects(client.streamSse('/events/stream', {}, () => assert.fail()), /invalid event/);
 });

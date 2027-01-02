@@ -1,2 +1,3 @@
 import type { CommandSpec } from '../types.js';
-export declare const timeCommands: CommandSpec[];
+/** The CLI and MCP discovery and execution paths share the same catalog. */
+export declare function commandsForTimeMode(mode: string | undefined): CommandSpec[];

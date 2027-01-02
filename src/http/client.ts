@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { timeView } from './time-view.js';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import type { RequestOptions as HttpsRequestOptions } from 'node:https';
@@ -74,6 +76,9 @@ export class ApiClient {
       authorization: `KooyaKey ${this.options.accessKeyId}:${this.options.secretAccessKey}`,
       'user-agent': `${this.options.clientName ?? 'kooyahq-cli'}/${this.options.version} (${this.platform}; node/${this.nodeVersion})`,
     });
+    if (['PUT', 'POST', 'PATCH'].includes(method.toUpperCase()) && /^\/(?:chat|posts)(?:\/|$)/.test(path)) {
+      headers.set('Idempotency-Key', randomUUID());
+    }
     const init: RequestInit = { method, headers, redirect: 'error' };
     if (requestOptions.multipartFiles?.length) {
       const form = new FormData();
@@ -112,12 +117,14 @@ export class ApiClient {
       throw new NetworkError();
     }
     if (!response) throw new NetworkError();
-    const payload = await parseResponse(response, this.maxResponseBytes);
     if (!response.ok) {
-      throw new ApiError(
-        redactCredentials(errorMessage(payload, response.status), this.options),
-        response.status,
-      );
+      await response.body?.cancel().catch(() => undefined);
+      throw new ApiError(errorMessage(response.status), response.status);
+    }
+    const csv = method === 'GET' && path === '/users/export' && requestOptions.query?.format === 'csv';
+    const payload = await parseResponse(response, this.maxResponseBytes, csv);
+    if (method === 'GET' && (path === '/time/workday/status' || path === '/time/workday/summary')) {
+      return timeView(path, payload) as T;
     }
     return payload as T;
   }
@@ -153,13 +160,14 @@ export class ApiClient {
     }
 
     if (!response.ok) {
-      const payload = await parseResponse(response, this.maxResponseBytes);
-      throw new ApiError(
-        redactCredentials(errorMessage(payload, response.status), this.options),
-        response.status,
-      );
+      await response.body?.cancel().catch(() => undefined);
+      throw new ApiError(errorMessage(response.status), response.status);
     }
     if (!response.body) throw new NetworkError('KooyaHQ event stream returned no body.');
+    if (response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'text/event-stream') {
+      await response.body.cancel().catch(() => undefined);
+      throw new NetworkError('Unexpected KooyaHQ event stream type.');
+    }
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
@@ -169,6 +177,10 @@ export class ApiClient {
         const { done, value } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
+        if (Buffer.byteLength(buffer) > this.maxResponseBytes) {
+          await reader.cancel().catch(() => undefined);
+          throw new NetworkError('KooyaHQ event stream response was too large.');
+        }
         const parts = buffer.split('\n\n');
         buffer = parts.pop() ?? '';
         for (const part of parts) {
@@ -301,16 +313,28 @@ function nodeNativeRequest(
   });
 }
 
-async function parseResponse(response: Response, maxResponseBytes: number): Promise<unknown> {
+// Older backend versions can still return fields intended only for internal tools.
+const privateFields = new Set([
+  'opsMetadata', 'passwordHash', 'secretDigest', 'secretAccessKey', 'refreshToken',
+  'credentialDigest', 'monthlySalary', 'storageKey', 'objectKey',
+]);
+
+function publicField(name: string, value: unknown): unknown {
+  return privateFields.has(name) ? undefined : value;
+}
+
+async function parseResponse(response: Response, maxResponseBytes: number, csv: boolean): Promise<unknown> {
   const contentLength = response.headers.get('content-length');
   if (contentLength && Number(contentLength) > maxResponseBytes) {
     throw new NetworkError('KooyaHQ API response was too large.');
   }
   const text = await readBoundedResponseText(response, maxResponseBytes);
   if (!text) return undefined;
-  if (!(response.headers.get('content-type') ?? '').toLowerCase().includes('application/json')) return text;
+  const type = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase();
+  if (csv && type === 'text/csv') return text;
+  if (type !== 'application/json') throw new NetworkError('Unexpected KooyaHQ response type.');
   try {
-    return JSON.parse(text) as unknown;
+    return JSON.parse(text, publicField) as unknown;
   } catch {
     throw new NetworkError('KooyaHQ API returned invalid JSON.');
   }
@@ -347,23 +371,11 @@ async function readBoundedResponseText(
   return new TextDecoder().decode(bytes);
 }
 
-function errorMessage(payload: unknown, status: number): string {
-  if (payload && typeof payload === 'object') {
-    const value = payload as Record<string, unknown>;
-    if (typeof value.message === 'string' && value.message.trim()) return value.message.trim();
-    if (typeof value.error === 'string' && value.error.trim()) return value.error.trim();
-    if (value.error && typeof value.error === 'object') {
-      const nested = value.error as Record<string, unknown>;
-      if (typeof nested.message === 'string' && nested.message.trim()) return nested.message.trim();
-    }
-  }
+// Upstream messages can carry internal identifiers, request contents and service errors.
+function errorMessage(status: number): string {
+  if (status === 401) return 'Authentication required (status 401). Details [REDACTED].';
+  if (status === 403) return 'Permission denied (status 403).';
   return `KooyaHQ API request failed with status ${status}.`;
-}
-
-function redactCredentials(message: string, credentials: Credentials): string {
-  return [credentials.secretAccessKey, credentials.accessKeyId]
-    .filter(Boolean)
-    .reduce((safe, credential) => safe.split(credential).join('[REDACTED]'), message);
 }
 
 function parseSseBlock(block: string): { event: string; data: unknown } | null {
@@ -382,8 +394,8 @@ function parseSseBlock(block: string): { event: string; data: unknown } | null {
   if (dataLines.length === 0) return null;
   const raw = dataLines.join('\n');
   try {
-    return { event: eventName, data: JSON.parse(raw) as unknown };
+    return { event: eventName, data: JSON.parse(raw, publicField) as unknown };
   } catch {
-    return { event: eventName, data: raw };
+    throw new NetworkError('KooyaHQ returned an invalid event.');
   }
 }

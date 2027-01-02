@@ -133,11 +133,10 @@ async function callCommand(
       'events watch is CLI-process-only and cannot run over MCP. Use events poll or events cursor via kooyahq_call, or run `kooyahq events watch` as a side process.',
     );
   }
-  if (command.method !== 'GET') {
-    requireMcpProject(call.project);
-    if (!call.dryRun) await requireCatalogProject(call.project!, dependencies);
-  }
+  if (command.method !== 'GET') requireMcpProject(call.project);
+  // Reject unsupported fields locally before fetching the project catalog.
   const argv = buildMcpArgv(command, call);
+  if (command.method !== 'GET' && !call.dryRun) await requireCatalogProject(call.project!, dependencies);
   return runStructured(argv, dependencies, stdinBytesFor(command, call.args ?? {}));
 }
 
